@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Portfolio Performance REST API
-  version: 1.0.0
+  version: 1.1.0
   license:
     name: Eclipse Public License 1.0
     identifier: EPL-1.0
@@ -24,7 +24,7 @@ info:
     ## The MCP endpoint
 
     The same server also answers `POST /mcp`, a Model Context Protocol endpoint
-    over Streamable HTTP that offers sixteen of the operations below as named
+    over Streamable HTTP that offers eighteen of the operations below as named
     tools, for chat clients that cannot run a script. Same switch, same port,
     same bearer tokens — point a client at `http://127.0.0.1:{port}/mcp` and give
     it an `Authorization: Bearer …` header.
@@ -32,7 +32,7 @@ info:
     It sits deliberately **outside `/v1`**, because MCP negotiates its own version
     in its `initialize` handshake, and it is therefore **not** covered by the
     promise below. It is described by `mcp-tools.json` in the same bundle as this
-    document rather than here: one JSON-RPC endpoint is not sixteen REST
+    document rather than here: one JSON-RPC endpoint is not eighteen REST
     operations, and pretending otherwise would make this document claim a
     contract it does not define. Nothing about it changes anything for a client
     of this document.
@@ -193,6 +193,8 @@ tags:
     description: Accounts holding cash in a single currency
   - name: Investment accounts
     description: Accounts holding instrument positions
+  - name: Dashboards
+    description: The user's dashboards and the widgets laid out on them
   - name: Holdings
     description: The statement of assets — every holding valued at a date
   - name: Performance
@@ -723,6 +725,91 @@ paths:
                     name: Broker
                     referenceCashAccount: c4b2a1e0-3f6d-4a2e-8b1c-5d7f9a0e2c46
                     note: Main brokerage
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/dashboards:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    get:
+      operationId: listDashboards
+      tags: [Dashboards]
+      summary: List the dashboards in a file
+      description: |
+        One record per dashboard, in the order the application shows them, without
+        the widgets. Read a single dashboard for its layout.
+      responses:
+        "200":
+          description: The dashboards in the file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DashboardSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/dashboards/{uuid}:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+    get:
+      operationId: getDashboard
+      tags: [Dashboards]
+      summary: Read a single dashboard with its columns and widgets
+      description: |
+        The layout as stored: columns from left to right, and in each the widgets
+        from top to bottom. This is the definition of the dashboard, not what its
+        widgets currently display.
+      responses:
+        "200":
+          description: The dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+              examples:
+                default:
+                  value:
+                    uuid: 5b1e8c3a-7d2f-4a6b-9c0e-1f3a5b7d9e24
+                    name: Dashboard
+                    configuration:
+                      REPORTING_PERIOD: L1Y0
+                    columns:
+                      - relativeWidth: 1
+                        widgets:
+                          - type: HEADING
+                            label: Key figures
+                            configuration: {}
+                          - type: TTWROR
+                            label: True time-weighted rate of return
+                            configuration:
+                              DATA_SERIES: Client-totals
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1949,6 +2036,76 @@ components:
         note:
           type: string
           description: Omitted when not set.
+
+    DashboardSummary:
+      type: object
+      description: A dashboard as listed, without its widgets.
+      required: [uuid, name]
+      properties:
+        uuid:
+          type: string
+        name:
+          type: string
+
+    Dashboard:
+      type: object
+      description: A dashboard with its layout.
+      required: [uuid, name, configuration, columns]
+      properties:
+        uuid:
+          type: string
+        name:
+          type: string
+        configuration:
+          $ref: "#/components/schemas/DashboardConfiguration"
+        columns:
+          type: array
+          description: The columns, from left to right.
+          items:
+            $ref: "#/components/schemas/DashboardColumn"
+
+    DashboardColumn:
+      type: object
+      required: [relativeWidth, widgets]
+      properties:
+        relativeWidth:
+          type: integer
+          minimum: 1
+          description: |
+            The column's share of the width, relative to the other columns: two
+            columns of 2 and 1 take two thirds and one third. A whole number, not
+            a fraction.
+        widgets:
+          type: array
+          description: The widgets, from top to bottom.
+          items:
+            $ref: "#/components/schemas/DashboardWidget"
+
+    DashboardWidget:
+      type: object
+      required: [type, configuration]
+      properties:
+        type:
+          type: string
+          description: |
+            The application's identifier of the kind of widget, as stored in the
+            file, such as `HEADING` or `CHART`. An open set: the application adds
+            kinds, and a file may carry one this version does not know.
+        label:
+          type: string
+          description: The widget's title. Omitted when not set.
+        configuration:
+          $ref: "#/components/schemas/DashboardConfiguration"
+
+    DashboardConfiguration:
+      type: object
+      description: |
+        Settings as the application stores them, such as `REPORTING_PERIOD`. Keys
+        and values are the application's own codes and are passed through as they
+        are; a dashboard's entries are the defaults of its widgets. Empty when
+        nothing is set.
+      additionalProperties:
+        type: string
 
     MonetaryValue:
       type: object

@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering sixteen of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering eighteen of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -168,6 +168,21 @@ on a client's behalf. Watchlist and taxonomy membership do not block the delete.
 ```json
 {"uuid": "d9f0…", "name": "Broker", "referenceCashAccount": "c4b2…", "note": "…"}
 ```
+
+### `GET /v1/files/{file}/dashboards[/{uuid}]`
+
+The list carries `uuid` and `name` only; a single dashboard adds its layout — columns from left to
+right, widgets from top to bottom:
+
+```json
+{"uuid": "5b1e…", "name": "Dashboard", "configuration": {"REPORTING_PERIOD": "L1Y0"},
+ "columns": [{"relativeWidth": 1, "widgets": [
+   {"type": "HEADING", "label": "Key figures", "configuration": {}}]}]}
+```
+
+This is the dashboard's definition, not what its widgets display. A widget's `type` and every
+`configuration` entry are the application's own codes, passed through as stored: what they mean is
+known to the UI plugin only, which this bundle must not depend on.
 
 ## Compatibility
 

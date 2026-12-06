@@ -13,6 +13,9 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import name.abuchen.portfolio.model.Dashboard;
+import name.abuchen.portfolio.rest.internal.EntityJson;
+
 /**
  * The guidance riding with a result is conditional on the payload: a response
  * with no rates gets no fractions reminder, which is what keeps every line of a
@@ -41,6 +44,18 @@ public class McpEnvelopeTest
     public void testAPayloadWithoutRatesCarriesNoFractionsRule()
     {
         assertThat(render(INSTRUMENTS, "{\"items\":[{\"name\":\"ACME\"}]}"), not(containsString("fractions")));
+    }
+
+    /** a column width of 3 read as a fraction would be reported as 300% */
+    @Test
+    public void testADashboardLayoutCarriesNoFractionsRule()
+    {
+        var dashboard = new Dashboard("dashboard-1");
+        dashboard.setName("Overview");
+        dashboard.getColumns().add(new Dashboard.Column());
+
+        assertThat(render(McpTools.byName("pp_get_dashboard").orElseThrow(), EntityJson.toJson(dashboard).toString()),
+                        not(containsString("fractions")));
     }
 
     /** both kinds of null the API produces: an undefined figure, and an index's currencyCode */

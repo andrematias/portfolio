@@ -5,6 +5,8 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 import com.google.gson.JsonArray;
@@ -17,6 +19,7 @@ import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AttributeFieldType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
+import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.money.Money;
@@ -619,6 +622,57 @@ public final class EntityJson
             json.addProperty("note", portfolio.getNote()); //$NON-NLS-1$
         if (portfolio.getReferenceAccount() != null)
             json.addProperty("referenceCashAccount", portfolio.getReferenceAccount().getUUID()); //$NON-NLS-1$
+        return json;
+    }
+
+    /** the list record: enough to choose a dashboard, without its widgets */
+    public static JsonObject toSummaryJson(Dashboard dashboard)
+    {
+        var json = new JsonObject();
+        json.addProperty("uuid", dashboard.getId()); //$NON-NLS-1$
+        json.addProperty("name", dashboard.getName()); //$NON-NLS-1$
+        return json;
+    }
+
+    /**
+     * Widget types and configuration entries pass through as stored: only the
+     * UI plugin knows what they mean, and this plugin must not depend on it.
+     */
+    public static JsonObject toJson(Dashboard dashboard)
+    {
+        var json = toSummaryJson(dashboard);
+        json.add("configuration", configurationJson(dashboard.getConfiguration())); //$NON-NLS-1$
+
+        var columns = new JsonArray();
+        for (Dashboard.Column column : dashboard.getColumns())
+        {
+            var widgets = new JsonArray();
+            for (Dashboard.Widget widget : column.getWidgets())
+            {
+                var widgetJson = new JsonObject();
+                widgetJson.addProperty("type", widget.getType()); //$NON-NLS-1$
+                if (widget.getLabel() != null)
+                    widgetJson.addProperty("label", widget.getLabel()); //$NON-NLS-1$
+                widgetJson.add("configuration", configurationJson(widget.getConfiguration())); //$NON-NLS-1$
+                widgets.add(widgetJson);
+            }
+
+            var columnJson = new JsonObject();
+            // not "weight": across this API that is a fraction of total assets
+            columnJson.addProperty("relativeWidth", column.getWeight()); //$NON-NLS-1$
+            columnJson.add("widgets", widgets); //$NON-NLS-1$
+            columns.add(columnJson);
+        }
+        json.add("columns", columns); //$NON-NLS-1$
+
+        return json;
+    }
+
+    /** sorted, because the model keeps the entries in a HashMap */
+    private static JsonObject configurationJson(Map<String, String> configuration)
+    {
+        var json = new JsonObject();
+        new TreeMap<>(configuration).forEach(json::addProperty);
         return json;
     }
 }

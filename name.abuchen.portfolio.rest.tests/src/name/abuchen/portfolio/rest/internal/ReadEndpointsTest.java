@@ -12,6 +12,7 @@ import name.abuchen.portfolio.junit.AccountBuilder;
 import name.abuchen.portfolio.junit.PortfolioBuilder;
 import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.Dashboard;
 
 @SuppressWarnings("nls")
 public class ReadEndpointsTest
@@ -88,5 +89,57 @@ public class ReadEndpointsTest
         assertThat(portfolios.size(), is(1));
         assertThat(portfolios.get(0).getAsJsonObject().get("referenceCashAccount").getAsString(),
                         is(account.getUUID()));
+    }
+
+    @Test
+    public void testDashboardsListAndGet()
+    {
+        var widget = new Dashboard.Widget();
+        widget.setType("HEADING");
+        widget.setLabel("Key figures");
+        widget.getConfiguration().put("HEIGHT", "140");
+        widget.getConfiguration().put("DATA_SERIES", "Client-totals");
+
+        var unlabeled = new Dashboard.Widget();
+        unlabeled.setType("TTWROR");
+
+        var column = new Dashboard.Column();
+        column.setWeight(2);
+        column.getWidgets().add(widget);
+        column.getWidgets().add(unlabeled);
+
+        var dashboard = new Dashboard("dashboard-1");
+        dashboard.setName("Overview");
+        dashboard.getConfiguration().put("REPORTING_PERIOD", "L1Y0");
+        dashboard.getColumns().add(column);
+
+        var client = new Client();
+        client.addDashboard(dashboard);
+
+        var items = DashboardsHandler.list(client).getAsJsonObject().get("items").getAsJsonArray();
+        assertThat(items.toString(), is("[{\"uuid\":\"dashboard-1\",\"name\":\"Overview\"}]"));
+
+        // configuration keys come out sorted; a missing label is omitted
+        assertThat(DashboardsHandler.get(client, "dashboard-1").toString(),
+                        is("{\"uuid\":\"dashboard-1\",\"name\":\"Overview\","
+                                        + "\"configuration\":{\"REPORTING_PERIOD\":\"L1Y0\"},"
+                                        + "\"columns\":[{\"relativeWidth\":2,\"widgets\":["
+                                        + "{\"type\":\"HEADING\",\"label\":\"Key figures\","
+                                        + "\"configuration\":{\"DATA_SERIES\":\"Client-totals\",\"HEIGHT\":\"140\"}},"
+                                        + "{\"type\":\"TTWROR\",\"configuration\":{}}]}]}"));
+    }
+
+    @Test
+    public void testUnknownDashboardUuidIs404()
+    {
+        try
+        {
+            DashboardsHandler.get(new Client(), "no-such-uuid");
+            Assert.fail("expected ApiException");
+        }
+        catch (ApiException e)
+        {
+            assertThat(e.getStatus(), is(404));
+        }
     }
 }
