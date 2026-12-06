@@ -205,10 +205,10 @@ answer belongs to the file. Labels are in the language of the user interface.
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5712/v1/files/main/dashboards -d '
-{"name": "Overview", "configuration": {"REPORTING_PERIOD": "L1Y0"},
+{"name": "Overview",
  "columns": [{"relativeWidth": 2, "widgets": [
    {"type": "HEADING", "label": "Key figures"},
-   {"type": "TTWROR", "configuration": {"DATA_SERIES": "Client-totals"}}]}]}'
+   {"type": "TTWROR", "configuration": {"DATA_SERIES": "Client-totals", "REPORTING_PERIOD": "L1Y0"}}]}]}'
 # → 201 with the dashboard and its new uuid
 ```
 
@@ -217,7 +217,10 @@ unknown `type`, a `configuration` key the type does not read, or a value the set
 rejects the whole request `422`, each violation named by its path
 (`columns[0].widgets[1].configuration.DATA_SERIES`). The application itself would replace what it
 cannot read by a default without saying so, hence the strictness. A widget starts from the
-`defaultConfiguration` of its type. Creating is **not idempotent**: the same body twice gives two
+`defaultConfiguration` of its type. There is no dashboard-wide reporting period: a widget without
+`REPORTING_PERIOD` follows the period selected in the tool bar of the dashboard view, and the entry
+the application stores in a dashboard's own `configuration` is never read — which is why creating
+does not take one. Creating is **not idempotent**: the same body twice gives two
 dashboards.
 
 ### `DELETE /v1/files/{file}/dashboards/{uuid}`

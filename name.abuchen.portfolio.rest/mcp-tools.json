@@ -508,7 +508,7 @@
       "operationId": "getDashboard",
       "method": "GET",
       "pathTemplate": "/v1/files/{file}/dashboards/{uuid}",
-      "description": "Read one dashboard by `uuid`: its columns from left to right and, in each, the widgets from top to bottom. This is the layout the user designed, not what the widgets currently display — no figure or chart data is in it, so answer a question about numbers with the holdings and performance tools instead.\n\nA widget's `type` and every `configuration` entry are the application's own codes, such as `HEADING` or `REPORTING_PERIOD`, passed through as stored. A dashboard's own `configuration` holds the defaults its widgets fall back to. Describe a widget by its `label` when it has one; do not guess what an unfamiliar code means.",
+      "description": "Read one dashboard by `uuid`: its columns from left to right and, in each, the widgets from top to bottom. This is the layout the user designed, not what the widgets currently display — no figure or chart data is in it, so answer a question about numbers with the holdings and performance tools instead.\n\nA widget's `type` and every `configuration` entry are the application's own codes, such as `HEADING` or `REPORTING_PERIOD`, passed through as stored. A widget without a `REPORTING_PERIOD` follows the period the user has selected in the tool bar of the dashboard view; the `REPORTING_PERIOD` in the dashboard's own `configuration` is stored but never read, so do not report it as the period shown. Describe a widget by its `label` when it has one; do not guess what an unfamiliar code means.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -551,7 +551,7 @@
       "operationId": "listDashboardWidgetTypes",
       "method": "GET",
       "pathTemplate": "/v1/files/{file}/dashboards/widget-types",
-      "description": "Everything a dashboard of this file can be built from: each kind of widget by `type`, with its name and the `settings` it reads from a widget's `configuration`, and beside them the file's `dataSeries`. Read this before explaining what a widget on a dashboard is set to, and before proposing a layout.\n\nA setting's `kind` says how its value is written, always as a string: `choice` takes one `value` from its `choices`; `data-series` takes the `uuid` of an entry of `dataSeries`; `reporting-period` takes a period code such as `L1Y0`; `amount` is in hundredths of the base currency and `rate` is a fraction. `multiple: true` means several values joined by a comma. A widget reads only the settings listed for its type, and every one is optional.\n\nThe answer belongs to the file — choices and data series name its own taxonomies, filters, accounts and instruments — so do not reuse it for another file. Labels are in the language of the user's application.",
+      "description": "Everything a dashboard of this file can be built from: each kind of widget by `type`, with its name and the `settings` it reads from a widget's `configuration`, and beside them the file's `dataSeries`. Read this before explaining what a widget on a dashboard is set to, and before proposing a layout.\n\nA setting's `kind` says how its value is written, always as a string: `choice` takes one `value` from its `choices`; `data-series` takes the `uuid` of an entry of `dataSeries`; `reporting-period` takes a period code such as `L1Y0`; `amount` is in hundredths of the base currency and `rate` is a fraction. `multiple: true` means several values joined by a comma. A widget reads only the settings listed for its type, and every one is optional. Without a `REPORTING_PERIOD` a widget follows the period selected in the tool bar of the dashboard view.\n\nThe answer belongs to the file — choices and data series name its own taxonomies, filters, accounts and instruments — so do not reuse it for another file. Labels are in the language of the user's application.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -584,7 +584,7 @@
       "operationId": "createDashboard",
       "method": "POST",
       "pathTemplate": "/v1/files/{file}/dashboards",
-      "description": "Create a new dashboard in a file, after the existing ones, and return it with its `uuid`. Call pp_list_dashboard_widget_types for the same file first: every widget `type` must come from there, every `configuration` key must be one of that type's `settings`, and every value must be written as the setting's `kind` prescribes — a `choice` by its `value`, a `data-series` by its `uuid`. One mistake rejects the whole dashboard and names the entry at fault; nothing is created until all of it is valid.\n\nLay the page out as columns from left to right, each a list of widgets from top to bottom. A widget needs only its `type`; leave a setting out to get the widget's default, and leave `REPORTING_PERIOD` out to follow the dashboard. Give widgets a `label` in the user's language when the default name would not say what they show.\n\nThis adds; it never replaces. Calling it twice creates two dashboards, so do not retry after a success. There is no tool to change a dashboard: to revise one, create the new version and delete the old with pp_delete_dashboard. While the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary.",
+      "description": "Create a new dashboard in a file, after the existing ones, and return it with its `uuid`. Call pp_list_dashboard_widget_types for the same file first: every widget `type` must come from there, every `configuration` key must be one of that type's `settings`, and every value must be written as the setting's `kind` prescribes — a `choice` by its `value`, a `data-series` by its `uuid`. One mistake rejects the whole dashboard and names the entry at fault; nothing is created until all of it is valid.\n\nLay the page out as columns from left to right, each a list of widgets from top to bottom. A widget needs only its `type`; leave a setting out to get the widget's default. A widget without `REPORTING_PERIOD` follows whatever period the user has selected in the tool bar of the dashboard view, and there is no dashboard-wide default — so every widget whose label names a period, such as \"this year\", must carry that period itself. Give widgets a `label` in the user's language when the default name would not say what they show.\n\nThis adds; it never replaces. Calling it twice creates two dashboards, so do not retry after a success. There is no tool to change a dashboard: to revise one, create the new version and delete the old with pp_delete_dashboard. While the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -596,13 +596,6 @@
             "type": "string",
             "minLength": 1,
             "description": "The dashboard's name, shown on its tab. Names need not be unique, but the user tells dashboards apart by them."
-          },
-          "configuration": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Optional. Takes one key, `REPORTING_PERIOD`: the period code every widget without its own uses, such as `L1Y0` for the last year. Omit it to follow the period selected in the application."
           },
           "columns": {
             "type": "array",
@@ -671,11 +664,6 @@
           "arg": "name",
           "where": "body",
           "wire": "name"
-        },
-        {
-          "arg": "configuration",
-          "where": "body",
-          "wire": "configuration"
         },
         {
           "arg": "columns",

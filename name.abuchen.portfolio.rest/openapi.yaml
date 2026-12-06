@@ -801,8 +801,6 @@ paths:
               default:
                 value:
                   name: Overview
-                  configuration:
-                    REPORTING_PERIOD: L1Y0
                   columns:
                     - relativeWidth: 2
                       widgets:
@@ -811,6 +809,7 @@ paths:
                         - type: TTWROR
                           configuration:
                             DATA_SERIES: Client-totals
+                            REPORTING_PERIOD: L1Y0
       responses:
         "201":
           description: The dashboard as created
@@ -851,7 +850,9 @@ paths:
 
         A widget reads only the settings listed for its type; any other entry is
         ignored. Every setting is optional — a widget without an entry uses its
-        own default, and one without `REPORTING_PERIOD` follows the dashboard.
+        own default, and one without `REPORTING_PERIOD` follows the period the
+        user has selected in the tool bar of the dashboard view. A widget that
+        must show a fixed period needs its own entry.
       responses:
         "200":
           description: The widget types and the data series of the file
@@ -2193,7 +2194,12 @@ components:
         name:
           type: string
         configuration:
-          $ref: "#/components/schemas/DashboardConfiguration"
+          allOf:
+            - $ref: "#/components/schemas/DashboardConfiguration"
+          description: |
+            Entries stored with the dashboard itself. The application writes a
+            `REPORTING_PERIOD` here but does not read it: it is **not** a default
+            for the widgets.
         columns:
           type: array
           description: The columns, from left to right.
@@ -2242,14 +2248,6 @@ components:
         name:
           type: string
           minLength: 1
-        configuration:
-          type: object
-          description: |
-            `REPORTING_PERIOD` only: the period a widget without one of its own
-            uses. Without it the dashboard follows the period selected in the
-            application.
-          additionalProperties:
-            type: string
         columns:
           type: array
           minItems: 1
@@ -2405,7 +2403,7 @@ components:
       description: |
         Settings as the application stores them, such as `REPORTING_PERIOD`. Keys
         and values are the application's own codes and are passed through as they
-        are; a dashboard's entries are the defaults of its widgets. Empty when
+        are. Empty when
         nothing is set.
       additionalProperties:
         type: string

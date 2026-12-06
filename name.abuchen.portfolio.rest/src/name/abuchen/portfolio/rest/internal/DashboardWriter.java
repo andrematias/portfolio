@@ -28,7 +28,12 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
 @SuppressWarnings("nls")
 /* package */ final class DashboardWriter
 {
-    private static final Set<String> DASHBOARD_FIELDS = Set.of("name", "configuration", "columns");
+    /**
+     * Without the dashboard's own configuration: the application writes a
+     * reporting period there but never reads it, so accepting one would promise
+     * a default that does not exist.
+     */
+    private static final Set<String> DASHBOARD_FIELDS = Set.of("name", "columns");
     private static final Set<String> COLUMN_FIELDS = Set.of("relativeWidth", "widgets");
     private static final Set<String> WIDGET_FIELDS = Set.of("type", "label", "configuration");
 
@@ -73,19 +78,6 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
             required("name");
         else
             dashboard.setName(name.getAsString());
-
-        // the dashboard keeps one entry of its own: the period its widgets default to
-        var configuration = readConfiguration(body.get("configuration"), "configuration");
-        for (var entry : configuration.entrySet())
-        {
-            var field = "configuration." + entry.getKey();
-            if (!Dashboard.Config.REPORTING_PERIOD.name().equals(entry.getKey()))
-                unknownField(field, "a dashboard takes REPORTING_PERIOD only");
-            else if (!isReportingPeriod(entry.getValue()))
-                invalidValue(field, "is not a reporting period code");
-            else
-                dashboard.getConfiguration().put(entry.getKey(), entry.getValue());
-        }
 
         var columns = body.get("columns");
         if (columns == null || columns.isJsonNull())

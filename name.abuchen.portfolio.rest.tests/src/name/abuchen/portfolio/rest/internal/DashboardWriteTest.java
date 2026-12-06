@@ -54,7 +54,7 @@ public class DashboardWriteTest
         var client = new Client();
 
         var created = DashboardsHandler.create(client, CATALOG, json("""
-                        {'name':'Overview','configuration':{'REPORTING_PERIOD':'L1Y0'},
+                        {'name':'Overview',
                          'columns':[{'relativeWidth':2,'widgets':[
                             {'type':'HEADING','label':'Key figures'},
                             {'type':'TTWROR','configuration':{'DATA_SERIES':'Client-totals','FLAG_COLORED_VALUE':'false'}},
@@ -64,7 +64,7 @@ public class DashboardWriteTest
         var dashboard = client.getDashboards().findFirst().orElseThrow();
         assertThat(created.get("uuid").getAsString(), is(dashboard.getId()));
         assertThat(dashboard.getName(), is("Overview"));
-        assertThat(dashboard.getConfiguration(), is(Map.of("REPORTING_PERIOD", "L1Y0")));
+        assertThat(dashboard.getConfiguration(), is(Map.of()));
         assertThat(dashboard.getColumns().size(), is(2));
         assertThat(dashboard.getColumns().get(0).getWeight(), is(2));
         assertThat(dashboard.getColumns().get(1).getWeight(), is(1));
@@ -86,7 +86,7 @@ public class DashboardWriteTest
         try
         {
             DashboardsHandler.create(client, CATALOG, json("""
-                            {'name':' ','uuid':'mine','configuration':{'HEIGHT':'1','REPORTING_PERIOD':'nonsense'},
+                            {'name':' ','uuid':'mine','configuration':{'REPORTING_PERIOD':'L1Y0'},
                              'columns':[{'relativeWidth':0,'widgets':[
                                 {'type':'NOPE','configuration':{'ANY':'1'}},
                                 {'type':'TTWROR','label':7,'configuration':{'HEIGHT':'140','DATA_SERIES':'Derived-1',
@@ -101,9 +101,8 @@ public class DashboardWriteTest
             assertThat(e.getStatus(), is(422));
             assertThat(e.getErrors().stream().map(error -> error.field() + " " + error.code()).toList(), contains( //
                             "uuid unknown-field", //
+                            "configuration unknown-field", //
                             "name required", //
-                            "configuration.HEIGHT unknown-field", //
-                            "configuration.REPORTING_PERIOD invalid-value", //
                             "columns[0].relativeWidth invalid-range", //
                             "columns[0].widgets[0].type invalid-value", //
                             "columns[0].widgets[1].label invalid-type", //
