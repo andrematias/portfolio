@@ -23,9 +23,11 @@ import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.UIConstants;
 import name.abuchen.portfolio.ui.util.Colors;
 import name.abuchen.portfolio.ui.util.chart.CircularChart;
+import name.abuchen.portfolio.ui.util.chart.CircularChart.RenderLabelsOutsidePie;
 import name.abuchen.portfolio.ui.util.chart.CircularChartToolTip;
 import name.abuchen.portfolio.ui.views.dashboard.ClientFilterConfig;
 import name.abuchen.portfolio.ui.views.dashboard.DashboardData;
+import name.abuchen.portfolio.ui.views.dashboard.DashboardResources;
 
 public class HoldingsChartWidget extends CircularChartWidget<ClientSnapshot>
 {
@@ -33,6 +35,19 @@ public class HoldingsChartWidget extends CircularChartWidget<ClientSnapshot>
     public HoldingsChartWidget(Widget widget, DashboardData data)
     {
         super(widget, data);
+    }
+
+    @Override
+    public Composite createControl(Composite parent, DashboardResources resources)
+    {
+        Composite container = super.createControl(parent, resources);
+
+        // the percentage is painted inside the slice; without the name next to it
+        // a reader has to hover every slice to learn what it is
+        getChart().addLabelPainter(new RenderLabelsOutsidePie(getChart(),
+                        node -> node.getData() instanceof AssetPosition position ? position.getDescription() : null));
+
+        return container;
     }
 
     @Override
