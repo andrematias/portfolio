@@ -334,6 +334,9 @@ public class DashboardView extends AbstractHistoricView
     private Dashboard dashboard;
     private DashboardData dashboardData;
 
+    /** the dashboards the tool bar currently offers */
+    private List<Dashboard> shownDashboards = List.of();
+
     private ExecutorService executor;
     private BlockingQueue<Map<WidgetDelegate<Object>, Supplier<Object>>> workQueue;
 
@@ -359,6 +362,23 @@ public class DashboardView extends AbstractHistoricView
     @Override
     public void notifyModelUpdated()
     {
+        // the REST API adds and removes dashboards without going through this view
+        if (!getClient().getDashboards().toList().equals(shownDashboards))
+        {
+            if (getClient().getDashboards().noneMatch(d -> d == dashboard))
+            {
+                selectDashboard(getClient().getDashboards().findFirst().orElseGet(() -> {
+                    Dashboard newDashboard = createDefaultDashboard();
+                    getClient().addDashboard(newDashboard);
+                    getClient().touch();
+                    return newDashboard;
+                }));
+                return;
+            }
+
+            recreateDashboardToolItems();
+        }
+
         this.dashboardData.clearCache();
         updateWidgets();
     }
@@ -388,8 +408,10 @@ public class DashboardView extends AbstractHistoricView
 
     private void createDashboardToolItems(ToolBarManager toolBar)
     {
+        shownDashboards = getClient().getDashboards().toList();
+
         int[] index = { 0 };
-        getClient().getDashboards().forEach(board -> toolBar.add(createToolItem(index[0]++, board)));
+        shownDashboards.forEach(board -> toolBar.add(createToolItem(index[0]++, board)));
 
         Action newAction = new SimpleAction(Messages.MenuNewDashboard, a -> createNewDashboard());
         newAction.setImageDescriptor(Images.VIEW_PLUS.descriptor());

@@ -71,10 +71,10 @@ public class McpToolsDriftTest
 
     /** also asserts the document is reachable as a bundle entry, not just in the IDE */
     @Test
-    public void testTheNineteenToolsAreServed()
+    public void testTheTwentyOneToolsAreServed()
     {
-        assertThat(McpTools.all(), hasSize(19));
-        assertThat(McpTools.listPayload().size(), is(19));
+        assertThat(McpTools.all(), hasSize(21));
+        assertThat(McpTools.listPayload().size(), is(21));
     }
 
     @Test
@@ -169,7 +169,7 @@ public class McpToolsDriftTest
 
     /** no default file and no active file, on all but the first call */
     @Test
-    public void testFileIsRequiredOnEighteenOfNineteen()
+    public void testFileIsRequiredOnTwentyOfTwentyOne()
     {
         var without = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -249,22 +249,25 @@ public class McpToolsDriftTest
         {
             var annotations = tool.annotations();
             var readOnly = "GET".equals(tool.method());
+            // the one kind of write that only adds, and that repeats when repeated
+            var creates = "POST".equals(tool.method());
 
             assertThat(tool.name() + " readOnlyHint", annotations.get("readOnlyHint").getAsBoolean(), is(readOnly));
             // MCP defaults destructiveHint to true whenever readOnlyHint is
             // false, and a merge patch clears fields when given null, so it is
             // not additive either
             assertThat(tool.name() + " destructiveHint", annotations.get("destructiveHint").getAsBoolean(),
-                            is(!readOnly));
-            assertThat(tool.name() + " idempotentHint", annotations.get("idempotentHint").getAsBoolean(), is(true));
+                            is(!readOnly && !creates));
+            assertThat(tool.name() + " idempotentHint", annotations.get("idempotentHint").getAsBoolean(),
+                            is(!creates));
             // a closed local system, not the open internet
             assertThat(tool.name() + " openWorldHint", annotations.get("openWorldHint").getAsBoolean(), is(false));
         }
     }
 
-    /** exactly two writes, and they are the two the surface names */
+    /** exactly four writes, and they are the four the surface names */
     @Test
-    public void testTheWriteToolsAreTheTwoExpectedOnes()
+    public void testTheWriteToolsAreTheFourExpectedOnes()
     {
         var writes = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -273,7 +276,8 @@ public class McpToolsDriftTest
                 writes.add(tool.name());
         }
 
-        assertThat(writes, is(new TreeSet<>(Set.of("pp_update_instrument", "pp_delete_instrument"))));
+        assertThat(writes, is(new TreeSet<>(Set.of("pp_update_instrument", "pp_delete_instrument", "pp_create_dashboard",
+                        "pp_delete_dashboard"))));
     }
 
     @Test

@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the nineteen tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the twenty-one tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -576,6 +576,154 @@
           "arg": "file",
           "where": "path",
           "wire": "file"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_dashboard",
+      "operationId": "createDashboard",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/dashboards",
+      "description": "Create a new dashboard in a file, after the existing ones, and return it with its `uuid`. Call pp_list_dashboard_widget_types for the same file first: every widget `type` must come from there, every `configuration` key must be one of that type's `settings`, and every value must be written as the setting's `kind` prescribes — a `choice` by its `value`, a `data-series` by its `uuid`. One mistake rejects the whole dashboard and names the entry at fault; nothing is created until all of it is valid.\n\nLay the page out as columns from left to right, each a list of widgets from top to bottom. A widget needs only its `type`; leave a setting out to get the widget's default, and leave `REPORTING_PERIOD` out to follow the dashboard. Give widgets a `label` in the user's language when the default name would not say what they show.\n\nThis adds; it never replaces. Calling it twice creates two dashboards, so do not retry after a success. There is no tool to change a dashboard: to revise one, create the new version and delete the old with pp_delete_dashboard. While the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The dashboard's name, shown on its tab. Names need not be unique, but the user tells dashboards apart by them."
+          },
+          "configuration": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional. Takes one key, `REPORTING_PERIOD`: the period code every widget without its own uses, such as `L1Y0` for the last year. Omit it to follow the period selected in the application."
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The columns from left to right; at least one.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "relativeWidth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "The column's share of the width relative to the others: 2 and 1 give two thirds and one third. A whole number, not a fraction. Defaults to 1."
+                },
+                "widgets": {
+                  "type": "array",
+                  "description": "The widgets from top to bottom.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "type"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "description": "A widget `type` from pp_list_dashboard_widget_types."
+                      },
+                      "label": {
+                        "type": "string",
+                        "description": "The widget's title. Defaults to the name of its type."
+                      },
+                      "configuration": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Settings of this widget type, by `key`, every value a string."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        },
+        {
+          "arg": "configuration",
+          "where": "body",
+          "wire": "configuration"
+        },
+        {
+          "arg": "columns",
+          "where": "body",
+          "wire": "columns"
+        }
+      ]
+    },
+    {
+      "name": "pp_delete_dashboard",
+      "operationId": "deleteDashboard",
+      "method": "DELETE",
+      "pathTemplate": "/v1/files/{file}/dashboards/{uuid}",
+      "description": "Delete a dashboard from a file, with every widget laid out on it. Nothing else in the file refers to a dashboard, so nothing blocks this — and nothing brings the layout back except closing the file without saving. Read it with pp_get_dashboard first when the user may want it described or rebuilt, and delete only a dashboard the user asked to remove or one you created in this conversation.\n\nLike any write, this is refused while the user has a dialog open in the application. That is temporary, not a failure.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The dashboard's `uuid`, from pp_list_dashboards. A name does not resolve."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
         }
       ]
     },

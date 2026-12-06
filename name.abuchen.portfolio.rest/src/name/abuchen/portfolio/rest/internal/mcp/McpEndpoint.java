@@ -24,7 +24,7 @@ import name.abuchen.portfolio.rest.internal.VersionHandler;
 
 /**
  * The Model Context Protocol front door: one route, {@code POST /mcp}, serving
- * the nineteen tools of {@code mcp-tools.json} over Streamable HTTP.
+ * the twenty-one tools of {@code mcp-tools.json} over Streamable HTTP.
  * <p/>
  * <b>No session model.</b> No {@code Mcp-Session-Id} is issued, responses are
  * plain {@code application/json} whatever {@code Accept} asks for, and
@@ -399,7 +399,7 @@ public final class McpEndpoint
         return McpEnvelope.cap(rendered + "\n\n" + McpEnvelope.oversizeAdvice(tool), maxChars);
     }
 
-    /** a 204 carries nothing to render; {@code pp_delete_instrument} is the one */
+    /** a 204 carries nothing to render: the answer of the delete tools */
     private static JsonElement payloadOf(Response response)
     {
         return response.body().length == 0 ? JsonNull.INSTANCE

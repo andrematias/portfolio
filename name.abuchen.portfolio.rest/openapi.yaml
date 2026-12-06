@@ -24,7 +24,7 @@ info:
     ## The MCP endpoint
 
     The same server also answers `POST /mcp`, a Model Context Protocol endpoint
-    over Streamable HTTP that offers nineteen of the operations below as named
+    over Streamable HTTP that offers twenty-one of the operations below as named
     tools, for chat clients that cannot run a script. Same switch, same port,
     same bearer tokens — point a client at `http://127.0.0.1:{port}/mcp` and give
     it an `Authorization: Bearer …` header.
@@ -32,7 +32,7 @@ info:
     It sits deliberately **outside `/v1`**, because MCP negotiates its own version
     in its `initialize` handshake, and it is therefore **not** covered by the
     promise below. It is described by `mcp-tools.json` in the same bundle as this
-    document rather than here: one JSON-RPC endpoint is not nineteen REST
+    document rather than here: one JSON-RPC endpoint is not twenty-one REST
     operations, and pretending otherwise would make this document claim a
     contract it does not define. Nothing about it changes anything for a client
     of this document.
@@ -774,6 +774,67 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+    post:
+      operationId: createDashboard
+      tags: [Dashboards]
+      summary: Create a dashboard
+      description: |
+        Adds a dashboard after the existing ones and returns it with its new
+        `uuid`. The body is checked against
+        `GET .../dashboards/widget-types` of the same file before anything is
+        created: every widget `type` must be listed there, every `configuration`
+        key must be a setting of that type, and every value must be one the
+        setting takes. One violation rejects the whole request `422` — the
+        application would otherwise replace what it cannot read by a default
+        without saying so.
+
+        A widget starts from the `defaultConfiguration` of its type; the entries
+        sent are laid over it. Like every write, the change is not saved to disk.
+        **Not idempotent:** sending the same body twice creates two dashboards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardCreate"
+            examples:
+              default:
+                value:
+                  name: Overview
+                  configuration:
+                    REPORTING_PERIOD: L1Y0
+                  columns:
+                    - relativeWidth: 2
+                      widgets:
+                        - type: HEADING
+                          label: Key figures
+                        - type: TTWROR
+                          configuration:
+                            DATA_SERIES: Client-totals
+      responses:
+        "201":
+          description: The dashboard as created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/dashboards/widget-types:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -869,6 +930,32 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      operationId: deleteDashboard
+      tags: [Dashboards]
+      summary: Delete a dashboard
+      description: |
+        Removes the dashboard with its layout. Nothing else refers to a dashboard,
+        so nothing blocks the delete. If it was the last one, the application
+        creates its default dashboard again the next time the view is shown.
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "423":
+          $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/InternalError"
 
@@ -2145,6 +2232,59 @@ components:
           description: The widget's title. Omitted when not set.
         configuration:
           $ref: "#/components/schemas/DashboardConfiguration"
+
+    DashboardCreate:
+      type: object
+      description: A dashboard to create. The `uuid` is assigned by the application.
+      required: [name, columns]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        configuration:
+          type: object
+          description: |
+            `REPORTING_PERIOD` only: the period a widget without one of its own
+            uses. Without it the dashboard follows the period selected in the
+            application.
+          additionalProperties:
+            type: string
+        columns:
+          type: array
+          minItems: 1
+          description: The columns, from left to right.
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              relativeWidth:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 1
+              widgets:
+                type: array
+                description: The widgets, from top to bottom. May be empty.
+                items:
+                  type: object
+                  required: [type]
+                  additionalProperties: false
+                  properties:
+                    type:
+                      type: string
+                      description: A `type` from `GET .../dashboards/widget-types`.
+                    label:
+                      type: string
+                      description: |
+                        The widget's title. Defaults to the name of its type.
+                    configuration:
+                      type: object
+                      description: |
+                        Settings of the widget's type, each written as its `kind`
+                        prescribes. A key the type does not list is rejected.
+                      additionalProperties:
+                        type: string
 
     DashboardWidgetType:
       type: object

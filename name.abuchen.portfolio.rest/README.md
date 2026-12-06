@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering nineteen of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-one of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -200,6 +200,34 @@ The UI plugin supplies this through `OpenFile#getDashboardCatalog`: it construct
 widget once, without a control, and asks its `WidgetConfig`s what they store. A setting of kind
 `choice` carries its `choices`, which name the file's own taxonomies, filters and saved charts — the
 answer belongs to the file. Labels are in the language of the user interface.
+
+### `POST /v1/files/{file}/dashboards` — create a dashboard
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5712/v1/files/main/dashboards -d '
+{"name": "Overview", "configuration": {"REPORTING_PERIOD": "L1Y0"},
+ "columns": [{"relativeWidth": 2, "widgets": [
+   {"type": "HEADING", "label": "Key figures"},
+   {"type": "TTWROR", "configuration": {"DATA_SERIES": "Client-totals"}}]}]}'
+# → 201 with the dashboard and its new uuid
+```
+
+The body is checked against the widget types of the same file before anything is created: an
+unknown `type`, a `configuration` key the type does not read, or a value the setting does not take
+rejects the whole request `422`, each violation named by its path
+(`columns[0].widgets[1].configuration.DATA_SERIES`). The application itself would replace what it
+cannot read by a default without saying so, hence the strictness. A widget starts from the
+`defaultConfiguration` of its type. Creating is **not idempotent**: the same body twice gives two
+dashboards.
+
+### `DELETE /v1/files/{file}/dashboards/{uuid}`
+
+`204`. Nothing refers to a dashboard, so nothing blocks the delete. There is no update: to change a
+dashboard, create the new version and delete the old one.
+
+Both are written to the Error Log view, like the instrument writes, and both reach an open dashboard
+view through a model update — its tool bar and, if the shown dashboard was deleted, its content
+follow.
 
 ## Compatibility
 

@@ -2,6 +2,7 @@ package name.abuchen.portfolio.rest.internal;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Dashboard;
@@ -25,6 +26,21 @@ public final class DashboardsHandler
         catalog.dataSeries().forEach(series -> dataSeries.add(EntityJson.toJson(series)));
         json.add("dataSeries", dataSeries); //$NON-NLS-1$
         return json;
+    }
+
+    public static JsonElement create(Client client, DashboardCatalog catalog, JsonObject body)
+    {
+        return EntityJson.toJson(DashboardWriter.create(client, catalog, body));
+    }
+
+    /** returns the name of the deleted dashboard */
+    public static String delete(Client client, String uuid)
+    {
+        var dashboard = Entities.byUuid(client.getDashboards().toList(), Dashboard::getId, uuid);
+        client.removeDashboard(dashboard);
+        // not touch(): the open dashboard view learns of the removal only through a model update
+        client.markDirty();
+        return dashboard.getName();
     }
 
     public static JsonElement get(Client client, String uuid)

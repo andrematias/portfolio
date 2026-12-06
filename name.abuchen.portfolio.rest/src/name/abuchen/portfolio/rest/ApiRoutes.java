@@ -11,6 +11,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.rest.internal.AccountsHandler;
 import name.abuchen.portfolio.rest.internal.ApiException;
+import name.abuchen.portfolio.rest.internal.DashboardChangeLog;
 import name.abuchen.portfolio.rest.internal.DashboardsHandler;
 import name.abuchen.portfolio.rest.internal.FileResolver;
 import name.abuchen.portfolio.rest.internal.FilesHandler;
@@ -59,7 +60,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the nineteen tools cannot drift from the routes they
+        // back into it, so the twenty-one tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -111,12 +112,26 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, DashboardsHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/dashboards", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = DashboardsHandler.create(file.getClient(), file.getDashboardCatalog(),
+                                            parseObject(req));
+                            DashboardChangeLog.recordCreation(file.getLabel(),
+                                            created.getAsJsonObject().get("name").getAsString()); //$NON-NLS-1$
+                            return Response.json(201, created);
+                        }));
         // literal sub-collection: must precede the {uuid} route (Router is first-match)
         router.add("GET", "/v1/files/{file}/dashboards/widget-types", readFile(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (file, req) -> Response.json(200,
                                         DashboardsHandler.widgetTypes(file.getDashboardCatalog()))));
         router.add("GET", "/v1/files/{file}/dashboards/{uuid}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, DashboardsHandler.get(client, req.pathParam("uuid"))))); //$NON-NLS-1$
+        router.add("DELETE", "/v1/files/{file}/dashboards/{uuid}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var name = DashboardsHandler.delete(file.getClient(), req.pathParam("uuid")); //$NON-NLS-1$
+                            DashboardChangeLog.recordDeletion(file.getLabel(), name);
+                            return Response.noContent();
+                        }));
 
         router.add("GET", "/v1/files/{file}/holdings", calc(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (context, req) -> Response.json(200, HoldingsHandler.list(context.client(), context.factory(),
