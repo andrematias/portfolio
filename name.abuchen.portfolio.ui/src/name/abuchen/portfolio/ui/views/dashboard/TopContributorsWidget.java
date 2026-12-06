@@ -50,6 +50,35 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
         }
     }
 
+    enum CapitalGains
+    {
+        UNREALIZED(Messages.ColumnUnrealizedCapitalGains), //
+        REALIZED(Messages.ColumnRealizedCapitalGains);
+
+        private String label;
+
+        private CapitalGains(String label)
+        {
+            this.label = label;
+        }
+
+        @Override
+        public String toString()
+        {
+            return label;
+        }
+    }
+
+    /** nothing selected shows both, as the widget did before it had this setting */
+    static class CapitalGainsConfig extends EnumBasedConfig<CapitalGains>
+    {
+        public CapitalGainsConfig(WidgetDelegate<?> delegate)
+        {
+            super(delegate, Messages.LabelCapitalGains, CapitalGains.class, Dashboard.Config.EARNING_TYPE,
+                            Policy.MULTIPLE);
+        }
+    }
+
     /* package */ record ContributorRecord(String label, Security security, String categoryLabel, boolean needsExplanation,
                     Money value, boolean isPositiveContribution)
     {
@@ -62,6 +91,7 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
         addConfig(new ReportingPeriodConfig(this));
         addConfig(new DataSeriesConfig(this, false));
         addConfig(new ContributorsLayoutConfig(this));
+        addConfig(new CapitalGainsConfig(this));
         addConfig(new CountConfig(this));
     }
 
@@ -81,7 +111,14 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
         Set<ContributorsLayout> layouts = get(ContributorsLayoutConfig.class).getValues();
         boolean onlySecurities = layouts.contains(ContributorsLayout.ONLY_SECURITIES);
 
-        var records = buildRecords(snapshot, onlySecurities);
+        Set<CapitalGains> capitalGains = get(CapitalGainsConfig.class).getValues();
+        var hidden = EnumSet.noneOf(CategoryType.class);
+        if (!capitalGains.isEmpty() && !capitalGains.contains(CapitalGains.UNREALIZED))
+            hidden.add(CategoryType.CAPITAL_GAINS);
+        if (!capitalGains.isEmpty() && !capitalGains.contains(CapitalGains.REALIZED))
+            hidden.add(CategoryType.REALIZED_CAPITAL_GAINS);
+
+        var records = buildRecords(snapshot, onlySecurities, hidden);
         if (onlySecurities)
             records = mergeBySecurity(records);
         records.sort(Comparator.comparingLong((ContributorRecord r) -> r.value().getAmount()).reversed());
@@ -114,7 +151,8 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
                         .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    private List<ContributorRecord> buildRecords(ClientPerformanceSnapshot snapshot, boolean onlySecurities)
+    private List<ContributorRecord> buildRecords(ClientPerformanceSnapshot snapshot, boolean onlySecurities,
+                    Set<CategoryType> hidden)
     {
         var records = new ArrayList<ContributorRecord>();
 
@@ -122,7 +160,7 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
 
         for (var type : CategoryType.values()) // NOSONAR
         {
-            if (type == CategoryType.INITIAL_VALUE || type == CategoryType.FINAL_VALUE)
+            if (type == CategoryType.INITIAL_VALUE || type == CategoryType.FINAL_VALUE || hidden.contains(type))
                 continue;
 
             if (onlySecurities && !onlySecuritiesCategories.contains(type))

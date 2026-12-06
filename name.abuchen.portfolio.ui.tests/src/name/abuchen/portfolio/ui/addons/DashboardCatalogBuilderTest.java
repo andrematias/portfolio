@@ -71,6 +71,11 @@ public class DashboardCatalogBuilderTest
 
         assertThat(keys(catalog, "TTWROR"), hasItems("DATA_SERIES", "REPORTING_PERIOD"));
         assertThat(keys(catalog, "HEADING"), is(empty()));
+
+        var capitalGains = setting(catalog, "PERFORMANCE_TOP_CONTRIBUTORS", "EARNING_TYPE");
+        assertThat(capitalGains.multiple(), is(true));
+        assertThat(capitalGains.choices().stream().map(DashboardCatalog.Choice::value).toList(),
+                        is(List.of("UNREALIZED", "REALIZED")));
         assertThat(keys(catalog, "CHART"), hasItems("CONFIG_UUID", "AGGREGATION", "HEIGHT", "SHOW_Y_AXIS"));
 
         var aggregation = setting(catalog, "CHART", "AGGREGATION");
