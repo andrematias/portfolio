@@ -4,9 +4,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Dashboard.Widget;
@@ -48,7 +50,7 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
         }
     }
 
-    private record ContributorRecord(String label, Security security, String categoryLabel, boolean needsExplanation,
+    /* package */ record ContributorRecord(String label, Security security, String categoryLabel, boolean needsExplanation,
                     Money value, boolean isPositiveContribution)
     {
     }
@@ -80,6 +82,8 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
         boolean onlySecurities = layouts.contains(ContributorsLayout.ONLY_SECURITIES);
 
         var records = buildRecords(snapshot, onlySecurities);
+        if (onlySecurities)
+            records = mergeBySecurity(records);
         records.sort(Comparator.comparingLong((ContributorRecord r) -> r.value().getAmount()).reversed());
 
         return records.stream().map(r -> {
@@ -88,6 +92,26 @@ public class TopContributorsWidget extends AbstractTopContributorsWidget<ClientP
             return new DisplayRow(r.security(), label, Values.Money.format(r.value(), getClient().getBaseCurrency()),
                             r.isPositiveContribution());
         }).toList();
+    }
+
+    /**
+     * This layout does not name the category, so the unrealized and the
+     * realized gains of one security would read as the same row twice.
+     */
+    /* package */ static List<ContributorRecord> mergeBySecurity(List<ContributorRecord> records)
+    {
+        var merged = new LinkedHashMap<Security, ContributorRecord>();
+        for (var r : records)
+        {
+            merged.merge(r.security(), r, (a, b) -> {
+                var sum = a.value().add(b.value());
+                return new ContributorRecord(a.label(), a.security(), a.categoryLabel(), false, sum,
+                                sum.getAmount() > 0);
+            });
+        }
+
+        return merged.values().stream().filter(r -> r.value().getAmount() != 0)
+                        .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private List<ContributorRecord> buildRecords(ClientPerformanceSnapshot snapshot, boolean onlySecurities)
