@@ -59,7 +59,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the eighteen tools cannot drift from the routes they
+        // back into it, so the nineteen tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -111,6 +111,10 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, DashboardsHandler.list(client))));
+        // literal sub-collection: must precede the {uuid} route (Router is first-match)
+        router.add("GET", "/v1/files/{file}/dashboards/widget-types", readFile(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> Response.json(200,
+                                        DashboardsHandler.widgetTypes(file.getDashboardCatalog()))));
         router.add("GET", "/v1/files/{file}/dashboards/{uuid}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, DashboardsHandler.get(client, req.pathParam("uuid"))))); //$NON-NLS-1$
 
@@ -175,9 +179,16 @@ public final class ApiRoutes
     private static Router.Handler read(FileResolver resolver, HostApplication host,
                     BiFunction<Client, Request, Response> body)
     {
+        return readFile(resolver, host, (file, request) -> body.apply(file.getClient(), request));
+    }
+
+    /** for a read that needs more of the open file than its model */
+    private static Router.Handler readFile(FileResolver resolver, HostApplication host,
+                    BiFunction<OpenFile, Request, Response> body)
+    {
         return onUiThread(host, request -> {
             var resolved = resolver.resolve(request.pathParam("file")); //$NON-NLS-1$
-            return body.apply(resolved.file().getClient(), request);
+            return body.apply(resolved.file(), request);
         });
     }
 

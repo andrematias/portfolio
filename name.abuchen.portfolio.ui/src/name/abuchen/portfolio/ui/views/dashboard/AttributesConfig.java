@@ -47,6 +47,13 @@ public class AttributesConfig implements WidgetConfig
     }
 
     @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.ATTRIBUTE_UUID, Messages.GroupLabelAttributes, false,
+                        availableTypes.stream().map(t -> new WidgetSetting.Choice(t.getId(), t.getName())).toList()));
+    }
+
+    @Override
     public void menuAboutToShow(IMenuManager manager)
     {
         manager.appendToGroup(DashboardView.INFO_MENU_GROUP_NAME, new LabelOnly(getLabel()));

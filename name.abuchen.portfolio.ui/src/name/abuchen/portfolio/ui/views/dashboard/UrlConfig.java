@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.dialogs.InputDialog;
 import org.eclipse.swt.widgets.Display;
@@ -17,6 +19,12 @@ public class UrlConfig implements WidgetConfig
     public UrlConfig(WidgetDelegate<?> delegate)
     {
         this.delegate = delegate;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.URL, Messages.Url, WidgetSetting.Kind.TEXT));
     }
 
     @Override

@@ -3,6 +3,7 @@ package name.abuchen.portfolio.ui.views.dashboard;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.util.List;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.SAXParser;
@@ -97,6 +98,13 @@ public class LabelConfig implements WidgetConfig
     public void setContainsTags(boolean containsTags)
     {
         this.containsTags = containsTags;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        // the label is a field of the widget, not a configuration entry
+        return List.of();
     }
 
     @Override

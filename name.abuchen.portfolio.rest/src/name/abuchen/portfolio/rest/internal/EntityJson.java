@@ -25,6 +25,7 @@ import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.rest.FileAccessRegistry.FileAccess;
+import name.abuchen.portfolio.rest.spi.DashboardCatalog;
 import name.abuchen.portfolio.rest.spi.OpenFile;
 import name.abuchen.portfolio.snapshot.AssetPosition;
 import name.abuchen.portfolio.snapshot.ClientPerformanceSnapshot;
@@ -665,6 +666,53 @@ public final class EntityJson
         }
         json.add("columns", columns); //$NON-NLS-1$
 
+        return json;
+    }
+
+    public static JsonObject toJson(DashboardCatalog.WidgetType type)
+    {
+        var json = new JsonObject();
+        json.addProperty("type", type.type()); //$NON-NLS-1$
+        json.addProperty("label", type.label()); //$NON-NLS-1$
+        json.addProperty("group", type.group()); //$NON-NLS-1$
+        json.add("defaultConfiguration", configurationJson(type.defaultConfiguration())); //$NON-NLS-1$
+
+        var settings = new JsonArray();
+        for (DashboardCatalog.Setting setting : type.settings())
+        {
+            var settingJson = new JsonObject();
+            settingJson.addProperty("key", setting.key()); //$NON-NLS-1$
+            settingJson.addProperty("label", setting.label()); //$NON-NLS-1$
+            settingJson.addProperty("kind", setting.kind()); //$NON-NLS-1$
+            settingJson.addProperty("multiple", setting.multiple()); //$NON-NLS-1$
+
+            // only a choice has a closed list; an empty one means the file offers nothing to choose
+            if ("choice".equals(setting.kind())) //$NON-NLS-1$
+            {
+                var choices = new JsonArray();
+                for (DashboardCatalog.Choice choice : setting.choices())
+                {
+                    var choiceJson = new JsonObject();
+                    choiceJson.addProperty("value", choice.value()); //$NON-NLS-1$
+                    choiceJson.addProperty("label", choice.label()); //$NON-NLS-1$
+                    choices.add(choiceJson);
+                }
+                settingJson.add("choices", choices); //$NON-NLS-1$
+            }
+            settings.add(settingJson);
+        }
+        json.add("settings", settings); //$NON-NLS-1$
+
+        return json;
+    }
+
+    public static JsonObject toJson(DashboardCatalog.DataSeries series)
+    {
+        var json = new JsonObject();
+        json.addProperty("uuid", series.uuid()); //$NON-NLS-1$
+        json.addProperty("label", series.label()); //$NON-NLS-1$
+        json.addProperty("type", series.type()); //$NON-NLS-1$
+        json.addProperty("derived", series.derived()); //$NON-NLS-1$
         return json;
     }
 

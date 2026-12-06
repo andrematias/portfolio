@@ -47,6 +47,14 @@ public class ExchangeRateSeriesConfig implements WidgetConfig
     }
 
     @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.EXCHANGE_RATE_SERIES, Messages.LabelExchangeRate, false,
+                        available.stream().map(ts -> new WidgetSetting.Choice(
+                                        ts.getBaseCurrency() + '/' + ts.getTermCurrency(), ts.getLabel())).toList()));
+    }
+
+    @Override
     public void menuAboutToShow(IMenuManager manager)
     {
         manager.appendToGroup(DashboardView.INFO_MENU_GROUP_NAME, new LabelOnly(getLabel()));

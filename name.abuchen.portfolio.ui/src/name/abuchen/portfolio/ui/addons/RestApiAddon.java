@@ -33,6 +33,7 @@ import name.abuchen.portfolio.rest.RestApiConstants;
 import name.abuchen.portfolio.rest.RestApiServer;
 import name.abuchen.portfolio.rest.RestApiWorkspace;
 import name.abuchen.portfolio.rest.spi.ApiAccessRequest;
+import name.abuchen.portfolio.rest.spi.DashboardCatalog;
 import name.abuchen.portfolio.rest.spi.HostApplication;
 import name.abuchen.portfolio.rest.spi.OpenFile;
 import name.abuchen.portfolio.ui.Messages;
@@ -82,6 +83,13 @@ public class RestApiAddon
             // created eagerly in ClientInput#setClient; listOpenFiles filters
             // inputs without a client, so this is never null here
             return input.getExchangeRateProviderFacory();
+        }
+
+        @Override
+        public DashboardCatalog getDashboardCatalog()
+        {
+            return DashboardCatalogBuilder.build(input.getClient(), input.getPreferenceStore(),
+                            input.getExchangeRateProviderFacory());
         }
     }
 

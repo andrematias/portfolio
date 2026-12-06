@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
 
@@ -42,6 +44,13 @@ public class ClientFilterConfig implements WidgetConfig
     public String getLabel()
     {
         return Messages.LabelClientFilter + ": " + menu.getSelectedItem().getLabel(); //$NON-NLS-1$
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.CLIENT_FILTER, Messages.LabelClientFilter, false, menu.getAllItems()
+                        .map(item -> new WidgetSetting.Choice(item.getId(), item.getLabel())).toList()));
     }
 
     @Override

@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the eighteen tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the nineteen tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -543,6 +543,39 @@
           "arg": "uuid",
           "where": "path",
           "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_list_dashboard_widget_types",
+      "operationId": "listDashboardWidgetTypes",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/dashboards/widget-types",
+      "description": "Everything a dashboard of this file can be built from: each kind of widget by `type`, with its name and the `settings` it reads from a widget's `configuration`, and beside them the file's `dataSeries`. Read this before explaining what a widget on a dashboard is set to, and before proposing a layout.\n\nA setting's `kind` says how its value is written, always as a string: `choice` takes one `value` from its `choices`; `data-series` takes the `uuid` of an entry of `dataSeries`; `reporting-period` takes a period code such as `L1Y0`; `amount` is in hundredths of the base currency and `rate` is a fraction. `multiple: true` means several values joined by a comma. A widget reads only the settings listed for its type, and every one is optional.\n\nThe answer belongs to the file — choices and data series name its own taxonomies, filters, accounts and instruments — so do not reuse it for another file. Labels are in the language of the user's application.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
         }
       ]
     },

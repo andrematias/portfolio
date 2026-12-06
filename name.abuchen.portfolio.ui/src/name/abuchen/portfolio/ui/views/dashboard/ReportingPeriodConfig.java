@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.List;
 
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
@@ -73,6 +74,13 @@ public class ReportingPeriodConfig implements WidgetConfig
 
         delegate.update();
         delegate.getClient().touch();
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.REPORTING_PERIOD, Messages.LabelReportingPeriod,
+                        WidgetSetting.Kind.REPORTING_PERIOD));
     }
 
     @Override

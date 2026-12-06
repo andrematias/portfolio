@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
 import java.text.MessageFormat;
+import java.util.List;
 import java.util.function.Supplier;
 
 import org.eclipse.jface.action.IMenuManager;
@@ -51,6 +52,12 @@ public class VerticalSpacerWidget extends WidgetDelegate<Object>
                     // ignore -> use the default height
                 }
             }
+        }
+
+        @Override
+        public List<WidgetSetting> getSettings()
+        {
+            return List.of(WidgetSetting.of(Dashboard.Config.HEIGHT, Messages.ColumnHeight, WidgetSetting.Kind.INTEGER));
         }
 
         @Override

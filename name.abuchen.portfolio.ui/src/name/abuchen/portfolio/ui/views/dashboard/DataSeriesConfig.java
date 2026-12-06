@@ -72,6 +72,12 @@ public class DataSeriesConfig implements WidgetConfig
     }
 
     @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(configurationKey, label, WidgetSetting.Kind.DATA_SERIES));
+    }
+
+    @Override
     public void menuAboutToShow(IMenuManager manager)
     {
         manager.appendToGroup(DashboardView.INFO_MENU_GROUP_NAME, new LabelOnly(getLabel()));

@@ -1,6 +1,8 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,6 +73,14 @@ public class EnumBasedConfig<E extends Enum<E>> implements WidgetConfig
 
         if (values.isEmpty() && policy == Policy.EXACTLY_ONE)
             this.values.add(type.getEnumConstants()[0]);
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(configurationKey, label, policy == Policy.MULTIPLE,
+                        Arrays.stream(type.getEnumConstants())
+                                        .map(v -> new WidgetSetting.Choice(v.name(), v.toString())).toList()));
     }
 
     @Override

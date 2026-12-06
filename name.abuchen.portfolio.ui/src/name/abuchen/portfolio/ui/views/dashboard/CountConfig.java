@@ -1,6 +1,8 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
 import java.text.MessageFormat;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
@@ -42,6 +44,14 @@ public class CountConfig implements WidgetConfig
     public int getCount()
     {
         return count;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.COUNT, Messages.LabelTopAndBottomCount, false,
+                        IntStream.rangeClosed(1, MAX_COUNT).mapToObj(String::valueOf)
+                                        .map(count -> new WidgetSetting.Choice(count, count)).toList()));
     }
 
     @Override

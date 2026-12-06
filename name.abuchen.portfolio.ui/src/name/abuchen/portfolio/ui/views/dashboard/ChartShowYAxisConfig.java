@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 
 import name.abuchen.portfolio.model.Dashboard;
@@ -17,6 +19,13 @@ public class ChartShowYAxisConfig implements WidgetConfig
 
         String code = delegate.getWidget().getConfiguration().get(Dashboard.Config.SHOW_Y_AXIS.name());
         this.isShowYAxis = code != null ? Boolean.parseBoolean(code) : defaultValue;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.SHOW_Y_AXIS, Messages.MenuChartShowYAxis,
+                        WidgetSetting.Kind.BOOLEAN));
     }
 
     @Override

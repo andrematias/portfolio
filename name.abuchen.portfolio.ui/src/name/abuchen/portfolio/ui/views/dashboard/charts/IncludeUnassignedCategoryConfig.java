@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard.charts;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 
 import name.abuchen.portfolio.model.Dashboard;
@@ -7,6 +9,7 @@ import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.util.SimpleAction;
 import name.abuchen.portfolio.ui.views.dashboard.WidgetConfig;
 import name.abuchen.portfolio.ui.views.dashboard.WidgetDelegate;
+import name.abuchen.portfolio.ui.views.dashboard.WidgetSetting;
 
 public class IncludeUnassignedCategoryConfig implements WidgetConfig
 {
@@ -19,6 +22,13 @@ public class IncludeUnassignedCategoryConfig implements WidgetConfig
 
         String code = delegate.getWidget().getConfiguration().get(Dashboard.Config.FLAG_INCLUDE_UNASSIGNED.name());
         this.isUnassignedIncluded = code != null ? Boolean.parseBoolean(code) : defaultValue;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.FLAG_INCLUDE_UNASSIGNED,
+                        Messages.LabelIncludeUnassignedCategoryInCharts, WidgetSetting.Kind.BOOLEAN));
     }
 
     @Override

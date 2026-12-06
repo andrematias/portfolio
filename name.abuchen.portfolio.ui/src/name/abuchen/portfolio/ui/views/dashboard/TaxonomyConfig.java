@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
 
@@ -27,6 +29,13 @@ public class TaxonomyConfig implements WidgetConfig
 
         if (taxonomy == null && !delegate.getClient().getTaxonomies().isEmpty())
             taxonomy = delegate.getClient().getTaxonomies().get(0);
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.TAXONOMY, Messages.LabelTaxonomies, false, delegate.getClient()
+                        .getTaxonomies().stream().map(t -> new WidgetSetting.Choice(t.getId(), t.getName())).toList()));
     }
 
     @Override

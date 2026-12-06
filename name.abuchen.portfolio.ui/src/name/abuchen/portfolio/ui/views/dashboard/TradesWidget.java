@@ -29,6 +29,13 @@ public class TradesWidget extends AbstractTradesWidget
         }
 
         @Override
+        public List<WidgetSetting> getSettings()
+        {
+            return List.of(WidgetSetting.of(Dashboard.Config.FLAG_USE_SECURITY_CURRENCY,
+                            Messages.LabelUseSecurityCurrency, WidgetSetting.Kind.BOOLEAN));
+        }
+
+        @Override
         public void menuAboutToShow(IMenuManager manager)
         {
             SimpleAction action = new SimpleAction(Messages.LabelUseSecurityCurrency, a -> {

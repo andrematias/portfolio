@@ -23,4 +23,7 @@ public interface OpenFile
      * per request.
      */
     ExchangeRateProviderFactory getExchangeRateProviderFactory();
+
+    /** must be called on the UI thread */
+    DashboardCatalog getDashboardCatalog();
 }

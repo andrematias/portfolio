@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 
 import name.abuchen.portfolio.model.Dashboard;
@@ -17,6 +19,13 @@ public class ColoredValueConfig implements WidgetConfig
 
         String code = delegate.getWidget().getConfiguration().get(Dashboard.Config.FLAG_COLORED_VALUE.name());
         this.isValueColored = code != null ? Boolean.parseBoolean(code) : defaultValue;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.FLAG_COLORED_VALUE, Messages.LabelColorValue,
+                        WidgetSetting.Kind.BOOLEAN));
     }
 
     @Override

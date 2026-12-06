@@ -41,6 +41,13 @@ public class MultiDataSeriesConfig implements WidgetConfig
     }
 
     @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(new WidgetSetting(Dashboard.Config.DATA_SERIES, Messages.LabelDataSeries,
+                        WidgetSetting.Kind.DATA_SERIES, true, List.of()));
+    }
+
+    @Override
     public void menuAboutToShow(IMenuManager manager)
     {
         manager.appendToGroup(DashboardView.INFO_MENU_GROUP_NAME, new LabelOnly(MessageFormat

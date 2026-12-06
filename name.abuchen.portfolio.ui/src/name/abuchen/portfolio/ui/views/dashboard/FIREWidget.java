@@ -4,6 +4,7 @@ import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -103,6 +104,12 @@ public class FIREWidget extends WidgetDelegate<FIREWidget.FIREData>
             delegate.getWidget().getConfiguration().put(configurationKey.name(), String.valueOf(money.getAmount()));
             delegate.update();
             delegate.getClient().touch();
+        }
+
+        @Override
+        public List<WidgetSetting> getSettings()
+        {
+            return List.of(WidgetSetting.of(configurationKey, label, WidgetSetting.Kind.AMOUNT));
         }
 
         @Override
@@ -217,6 +224,12 @@ public class FIREWidget extends WidgetDelegate<FIREWidget.FIREData>
             delegate.getWidget().getConfiguration().put(Dashboard.Config.FIRE_RETURNS.name(), String.valueOf(returns));
             delegate.update();
             delegate.getClient().touch();
+        }
+
+        @Override
+        public List<WidgetSetting> getSettings()
+        {
+            return List.of(WidgetSetting.of(Dashboard.Config.FIRE_RETURNS, Messages.LabelFIREReturns, WidgetSetting.Kind.RATE));
         }
 
         @Override

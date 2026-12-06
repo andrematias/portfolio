@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering eighteen of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering nineteen of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -184,13 +184,30 @@ This is the dashboard's definition, not what its widgets display. A widget's `ty
 `configuration` entry are the application's own codes, passed through as stored: what they mean is
 known to the UI plugin only, which this bundle must not depend on.
 
+### `GET /v1/files/{file}/dashboards/widget-types`
+
+What a dashboard can be built from: every kind of widget with the configuration entries it reads,
+and beside `items` the data series of the file.
+
+```json
+{"items": [{"type": "TTWROR", "label": "…", "group": "…", "defaultConfiguration": {},
+   "settings": [{"key": "DATA_SERIES", "label": "…", "kind": "data-series", "multiple": false},
+                {"key": "REPORTING_PERIOD", "label": "…", "kind": "reporting-period", "multiple": false}]}],
+ "dataSeries": [{"uuid": "Client-totals", "label": "…", "type": "CLIENT", "derived": false}]}
+```
+
+The UI plugin supplies this through `OpenFile#getDashboardCatalog`: it constructs each kind of
+widget once, without a control, and asks its `WidgetConfig`s what they store. A setting of kind
+`choice` carries its `choices`, which name the file's own taxonomies, filters and saved charts — the
+answer belongs to the file. Labels are in the language of the user interface.
+
 ## Compatibility
 
 Everything under `/v1` is additive: nothing changes meaning, changes type or disappears, and a
 breaking change means `/v2` at a new path. `GET /v1/version` reports the contract version. In return,
 a client must **ignore properties it does not know**, and must **accept unknown values in an open
 set**: a response field marked `x-extensible-enum` in `openapi.yaml` — problem `type`, `FieldError`
-`code`, trade warning `code`, attribute `type`, holding `type` — can gain values within v1, and each
+`code`, trade warning `code`, attribute `type`, holding `type`, dashboard setting `kind` — can gain values within v1, and each
 says what an unknown value means. A field with a plain `enum` is closed for v1.
 
 ## Writes are not saved

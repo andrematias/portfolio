@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.window.Window;
 
@@ -20,6 +22,13 @@ public class RiskFreeRateOfReturnConfig implements WidgetConfig
     {
         this.delegate = delegate;
         this.clientProperties = new ClientProperties(delegate.getClient());
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        // stored as a property of the file, shared by every widget
+        return List.of();
     }
 
     @Override

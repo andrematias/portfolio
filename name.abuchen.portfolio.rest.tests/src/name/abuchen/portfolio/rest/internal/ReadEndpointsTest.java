@@ -3,6 +3,9 @@ package name.abuchen.portfolio.rest.internal;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
+import java.util.List;
+import java.util.Map;
+
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -13,6 +16,7 @@ import name.abuchen.portfolio.junit.PortfolioBuilder;
 import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Dashboard;
+import name.abuchen.portfolio.rest.spi.DashboardCatalog;
 
 @SuppressWarnings("nls")
 public class ReadEndpointsTest
@@ -141,5 +145,28 @@ public class ReadEndpointsTest
         {
             assertThat(e.getStatus(), is(404));
         }
+    }
+
+    @Test
+    public void testDashboardWidgetTypes()
+    {
+        var choice = new DashboardCatalog.Setting("LAYOUT", "Layout", "choice", true,
+                        List.of(new DashboardCatalog.Choice("FULL", "Full")));
+        var series = new DashboardCatalog.Setting("DATA_SERIES", "Data series", "data-series", false, List.of());
+        var catalog = new DashboardCatalog(
+                        List.of(new DashboardCatalog.WidgetType("CALCULATION", "Calculation", "Performance",
+                                        Map.of("LAYOUT", "FULL"), List.of(choice, series))),
+                        List.of(new DashboardCatalog.DataSeries("Client-totals", "Total", "CLIENT", false)));
+
+        // only a choice carries choices
+        assertThat(DashboardsHandler.widgetTypes(catalog).toString(),
+                        is("{\"items\":[{\"type\":\"CALCULATION\",\"label\":\"Calculation\","
+                                        + "\"group\":\"Performance\",\"defaultConfiguration\":{\"LAYOUT\":\"FULL\"},"
+                                        + "\"settings\":[{\"key\":\"LAYOUT\",\"label\":\"Layout\",\"kind\":\"choice\","
+                                        + "\"multiple\":true,\"choices\":[{\"value\":\"FULL\",\"label\":\"Full\"}]},"
+                                        + "{\"key\":\"DATA_SERIES\",\"label\":\"Data series\",\"kind\":\"data-series\","
+                                        + "\"multiple\":false}]}],"
+                                        + "\"dataSeries\":[{\"uuid\":\"Client-totals\",\"label\":\"Total\","
+                                        + "\"type\":\"CLIENT\",\"derived\":false}]}"));
     }
 }

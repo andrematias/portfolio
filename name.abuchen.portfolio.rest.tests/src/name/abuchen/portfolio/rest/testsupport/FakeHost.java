@@ -7,6 +7,7 @@ import java.util.concurrent.Callable;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.rest.spi.ApiAccessRequest;
+import name.abuchen.portfolio.rest.spi.DashboardCatalog;
 import name.abuchen.portfolio.rest.spi.HostApplication;
 import name.abuchen.portfolio.rest.spi.OpenFile;
 
@@ -36,6 +37,12 @@ public class FakeHost implements HostApplication
         public Client getClient()
         {
             return client;
+        }
+
+        @Override
+        public DashboardCatalog getDashboardCatalog()
+        {
+            return new DashboardCatalog(List.of(), List.of());
         }
 
         @Override

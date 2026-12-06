@@ -74,6 +74,14 @@ public class ChartWidget extends WidgetDelegate<Object>
         }
 
         @Override
+        public List<WidgetSetting> getSettings()
+        {
+            return List.of(WidgetSetting.choice(Dashboard.Config.CONFIG_UUID, Messages.ClientEditorLabelChart, false,
+                            configSet.getConfigurations().map(c -> new WidgetSetting.Choice(c.getUUID(), c.getName()))
+                                            .toList()));
+        }
+
+        @Override
         public void menuAboutToShow(IMenuManager manager)
         {
             manager.appendToGroup(DashboardView.INFO_MENU_GROUP_NAME,
@@ -129,6 +137,15 @@ public class ChartWidget extends WidgetDelegate<Object>
             {
                 PortfolioPlugin.log(ignore);
             }
+        }
+
+        @Override
+        public List<WidgetSetting> getSettings()
+        {
+            // no entry means daily
+            return List.of(WidgetSetting.choice(Dashboard.Config.AGGREGATION, Messages.LabelAggregation, false,
+                            Arrays.stream(Aggregation.Period.values())
+                                            .map(p -> new WidgetSetting.Choice(p.name(), p.toString())).toList()));
         }
 
         @Override

@@ -1,5 +1,8 @@
 package name.abuchen.portfolio.ui.views.dashboard;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
 import org.eclipse.swt.layout.GridData;
@@ -62,6 +65,13 @@ public class ChartHeightConfig implements WidgetConfig
                 // ignore -> use the default height
             }
         }
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.choice(Dashboard.Config.HEIGHT, Messages.ColumnHeight, false, Arrays.stream(Height.values())
+                        .map(h -> new WidgetSetting.Choice(String.valueOf(h.pixel), h.label)).toList()));
     }
 
     @Override

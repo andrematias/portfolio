@@ -2,6 +2,7 @@ package name.abuchen.portfolio.ui.views.dashboard.earnings;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
@@ -19,6 +20,7 @@ import name.abuchen.portfolio.ui.util.SimpleAction;
 import name.abuchen.portfolio.ui.views.dashboard.DashboardView;
 import name.abuchen.portfolio.ui.views.dashboard.WidgetConfig;
 import name.abuchen.portfolio.ui.views.dashboard.WidgetDelegate;
+import name.abuchen.portfolio.ui.views.dashboard.WidgetSetting;
 
 public class StartYearConfig implements WidgetConfig
 {
@@ -50,6 +52,12 @@ public class StartYearConfig implements WidgetConfig
     public int getStartYear()
     {
         return startYear;
+    }
+
+    @Override
+    public List<WidgetSetting> getSettings()
+    {
+        return List.of(WidgetSetting.of(Dashboard.Config.START_YEAR, Messages.LabelYear, WidgetSetting.Kind.INTEGER));
     }
 
     @Override

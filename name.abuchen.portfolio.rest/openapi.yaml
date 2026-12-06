@@ -24,7 +24,7 @@ info:
     ## The MCP endpoint
 
     The same server also answers `POST /mcp`, a Model Context Protocol endpoint
-    over Streamable HTTP that offers eighteen of the operations below as named
+    over Streamable HTTP that offers nineteen of the operations below as named
     tools, for chat clients that cannot run a script. Same switch, same port,
     same bearer tokens — point a client at `http://127.0.0.1:{port}/mcp` and give
     it an `Authorization: Bearer …` header.
@@ -32,7 +32,7 @@ info:
     It sits deliberately **outside `/v1`**, because MCP negotiates its own version
     in its `initialize` handshake, and it is therefore **not** covered by the
     promise below. It is described by `mcp-tools.json` in the same bundle as this
-    document rather than here: one JSON-RPC endpoint is not eighteen REST
+    document rather than here: one JSON-RPC endpoint is not nineteen REST
     operations, and pretending otherwise would make this document claim a
     contract it does not define. Nothing about it changes anything for a client
     of this document.
@@ -761,6 +761,55 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/DashboardSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/dashboards/widget-types:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    get:
+      operationId: listDashboardWidgetTypes
+      tags: [Dashboards]
+      summary: List the kinds of widget a dashboard can carry
+      description: |
+        Every kind of widget the application offers, with the configuration
+        entries it reads, and beside `items` the data series of this file that a
+        widget can show. The answer belongs to the file: the choices of a setting
+        and the data series name its taxonomies, filters, accounts and
+        instruments.
+
+        A widget reads only the settings listed for its type; any other entry is
+        ignored. Every setting is optional — a widget without an entry uses its
+        own default, and one without `REPORTING_PERIOD` follows the dashboard.
+      responses:
+        "200":
+          description: The widget types and the data series of the file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, dataSeries]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DashboardWidgetType"
+                  dataSeries:
+                    type: array
+                    description: |
+                      What a setting of kind `data-series` can name, by `uuid`.
+                    items:
+                      $ref: "#/components/schemas/DashboardDataSeries"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2096,6 +2145,120 @@ components:
           description: The widget's title. Omitted when not set.
         configuration:
           $ref: "#/components/schemas/DashboardConfiguration"
+
+    DashboardWidgetType:
+      type: object
+      description: A kind of widget and the configuration entries it reads.
+      required: [type, label, group, defaultConfiguration, settings]
+      properties:
+        type:
+          type: string
+          description: The identifier a widget carries as its `type`.
+        label:
+          type: string
+          description: |
+            The name the application shows for this kind of widget, in the
+            language of the user interface.
+        group:
+          type: string
+          description: |
+            The heading the application files it under, in the language of the
+            user interface.
+        defaultConfiguration:
+          allOf:
+            - $ref: "#/components/schemas/DashboardConfiguration"
+          description: |
+            The entries the application sets when the user adds a widget of this
+            kind. Empty for most.
+        settings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardSetting"
+
+    DashboardSetting:
+      type: object
+      description: One configuration entry a kind of widget reads.
+      required: [key, label, kind, multiple]
+      properties:
+        key:
+          type: string
+          description: The key of the entry in the widget's `configuration`.
+        label:
+          type: string
+          description: |
+            The name of the setting in the widget's menu, in the language of the
+            user interface.
+        kind:
+          type: string
+          description: |
+            How the value is written — always as a string.
+
+            - `choice` — one of `choices`, by `value`
+            - `boolean` — `true` or `false`
+            - `integer` — a whole number
+            - `amount` — a whole number of hundredths of the file's base currency
+            - `rate` — a decimal fraction: `0.05` is 5%
+            - `text` — free text
+            - `data-series` — the `uuid` of an entry of `dataSeries`
+            - `reporting-period` — a reporting period code of the application,
+              such as `L1Y0` for the last year
+
+            **Open set:** new kinds may be added within v1. Leave a setting of an
+            unknown kind out rather than guessing a value.
+          x-extensible-enum:
+            [
+              choice,
+              boolean,
+              integer,
+              amount,
+              rate,
+              text,
+              data-series,
+              reporting-period,
+            ]
+        multiple:
+          type: boolean
+          description: |
+            Whether the entry takes several values, joined by a comma without
+            spaces.
+        choices:
+          type: array
+          description: |
+            Present for kind `choice` only. Empty when the file has nothing to
+            choose from, such as no taxonomy.
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value:
+                type: string
+              label:
+                type: string
+
+    DashboardDataSeries:
+      type: object
+      description: |
+        Something a widget can chart or measure: the whole file, an account, an
+        instrument, a classification of a taxonomy, and so on.
+      required: [uuid, label, type, derived]
+      properties:
+        uuid:
+          type: string
+          description: |
+            The value to store in a setting of kind `data-series`. Not a plain
+            UUID: the application prefixes it with what it refers to.
+        label:
+          type: string
+        type:
+          type: string
+          description: |
+            The application's own code for what the series refers to, such as
+            `CLIENT`, `SECURITY` or `ACCOUNT`. An open set.
+        derived:
+          type: boolean
+          description: |
+            A series computed from another. Accepted only by a setting with
+            `multiple: true`.
 
     DashboardConfiguration:
       type: object
