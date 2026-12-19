@@ -12,6 +12,7 @@ import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.rest.internal.AccountsHandler;
 import name.abuchen.portfolio.rest.internal.ApiException;
+import name.abuchen.portfolio.rest.internal.ColumnViewsHandler;
 import name.abuchen.portfolio.rest.internal.DashboardChangeLog;
 import name.abuchen.portfolio.rest.internal.DashboardsHandler;
 import name.abuchen.portfolio.rest.internal.EntityChangeLog;
@@ -69,7 +70,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the forty tools cannot drift from the routes they
+        // back into it, so the forty-two tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -228,6 +229,16 @@ public final class ApiRoutes
                             if (result.changed() > 0)
                                 EntityChangeLog.recordTaxonomyChange(file.getLabel(), result.taxonomyName());
                             return Response.json(200, result.entity());
+                        }));
+
+        router.add("GET", "/v1/files/{file}/column-views/{table}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, ColumnViewsHandler.list(client, req.pathParam("table"))))); //$NON-NLS-1$
+        router.add("POST", "/v1/files/{file}/column-views/{table}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = ColumnViewsHandler.create(file.getClient(), req.pathParam("table"), //$NON-NLS-1$
+                                            parseObject(req));
+                            EntityChangeLog.recordCreation(file.getLabel(), created.viewName());
+                            return Response.json(201, created.entity());
                         }));
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

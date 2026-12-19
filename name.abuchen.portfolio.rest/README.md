@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering forty of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering forty-two of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -281,6 +281,13 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
   -d '{"assignments": [{"instrument": "89f0…", "classification": "3b1f…"}]}' \
   http://127.0.0.1:5712/v1/files/main/taxonomies/7c2a…/assignments
 ```
+
+### `GET|POST /v1/files/{file}/column-views/{table}`
+
+The named column sets ("views") above a table; `securities-performance` is the one table so far.
+`POST {"name": "Position", "columns": [{"id": "name"}, {"id": "shares"}, {"id": "mv", "width": 120}]}`
+adds a view, which the table shows the next time it is opened. Column ids are checked against the
+table's own columns and the file's taxonomies; `pp_create_column_view` lists them.
 
 ### `GET /v1/files/{file}/dashboards[/{uuid}]`
 
