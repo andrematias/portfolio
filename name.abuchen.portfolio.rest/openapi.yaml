@@ -2777,6 +2777,11 @@ components:
           type: [string, "null"]
         note:
           type: [string, "null"]
+        quoteFeed:
+          type: [string, "null"]
+          description: |
+            The id of one of the application's quote feeds; `null` keeps the prices
+            by hand. Takes effect at the next quote update.
         attributes:
           type: object
           description: |

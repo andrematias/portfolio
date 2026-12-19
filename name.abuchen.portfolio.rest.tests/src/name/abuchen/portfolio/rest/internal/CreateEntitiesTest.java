@@ -103,4 +103,20 @@ public class CreateEntitiesTest
         assertThat(client.getAccounts().size(), is(0));
         assertThat(client.getPortfolios().size(), is(0));
     }
+
+    @Test
+    public void testPatchChangesTheQuoteFeed()
+    {
+        var created = SecuritiesHandler.create(client, json("{'name':'CDB'}"));
+        var uuid = created.entity().getAsJsonObject().get("uuid").getAsString();
+
+        SecuritiesHandler.patch(client, uuid, json("{'quoteFeed':'BCB-CDI'}"));
+        assertThat(client.getSecurities().get(0).getFeed(), is("BCB-CDI"));
+
+        SecuritiesHandler.patch(client, uuid, json("{'quoteFeed':null}"));
+        assertThat(client.getSecurities().get(0).getFeed(), is("MANUAL"));
+
+        assertRejected(() -> SecuritiesHandler.patch(client, uuid, json("{'quoteFeed':'NOPE'}")),
+                        "quoteFeed invalid-value");
+    }
 }

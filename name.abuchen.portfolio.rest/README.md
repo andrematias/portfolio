@@ -151,10 +151,11 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
   http://127.0.0.1:5712/v1/files/main/instruments/8a1e…
 ```
 
-Writable: `name` (non-empty), `isin`, `wkn`, `tickerSymbol`, `note` (string or `null`), and
+Writable: `name` (non-empty), `isin`, `wkn`, `tickerSymbol`, `note` (string or `null`), `quoteFeed`
+(the id of a quote feed, or `null` for manual prices), and
 `currencyCode` (a known currency; **rejected while the instrument has transactions**, matching the
 UI's own rule), and `attributes` — a nested merge patch over the custom attributes keyed by
-attribute id (`null` clears one; see `openapi.yaml`). Quote feeds and events are read-only;
+attribute id (`null` clears one; see `openapi.yaml`). Events are read-only;
 prices have their own resource, below.
 
 Any field that is unknown or not writable is a **422, never a silent no-op**: a typo must not look

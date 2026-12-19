@@ -14,6 +14,7 @@ import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.online.Factory;
+import name.abuchen.portfolio.online.QuoteFeed;
 import name.abuchen.portfolio.money.CurrencyUnit;
 
 public final class SecuritiesHandler
@@ -72,7 +73,12 @@ public final class SecuritiesHandler
                                     (security, value) -> security.setNote(stringOrNull(value)), Security::getNote), //
                     "currencyCode", new WritableField(SecuritiesHandler::allowCurrencyOrNull, // //$NON-NLS-1$
                                     (security, value) -> security.setCurrencyCode(stringOrNull(value)),
-                                    Security::getCurrencyCode));
+                                    Security::getCurrencyCode), //
+                    // null means prices are kept by hand
+                    "quoteFeed", new WritableField(SecuritiesHandler::allowQuoteFeedOrNull, //$NON-NLS-1$
+                                    (security, value) -> security.setFeed(value.isJsonNull() ? QuoteFeed.MANUAL
+                                                    : value.getAsString()),
+                                    Security::getFeed));
 
     private SecuritiesHandler()
     {
@@ -216,20 +222,11 @@ public final class SecuritiesHandler
         if (!body.has("name")) //$NON-NLS-1$
             errors.add(new ApiException.FieldError("name", "required", "name is required")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
-        String feed = null;
         for (var entry : body.entrySet())
         {
             if ("attributes".equals(entry.getKey())) //$NON-NLS-1$
             {
                 stageAttributes(client, security, entry.getValue(), errors, assignments);
-                continue;
-            }
-            if ("quoteFeed".equals(entry.getKey())) //$NON-NLS-1$
-            {
-                feed = stringOrNull(entry.getValue());
-                if (feed != null && Factory.getQuoteFeedProvider(feed) == null)
-                    errors.add(new ApiException.FieldError(entry.getKey(), "invalid-value", //$NON-NLS-1$
-                                    "not a quote feed of this application")); //$NON-NLS-1$
                 continue;
             }
 
@@ -259,9 +256,6 @@ public final class SecuritiesHandler
             if (!assignment.clear())
                 security.getAttributes().put(assignment.type(), assignment.value());
         }
-        if (feed != null)
-            security.setFeed(feed);
-
         client.addSecurity(security);
         client.markDirty();
         return new PatchResult(EntityJson.toJson(client, security), security.getName(), List.of());
@@ -377,6 +371,18 @@ public final class SecuritiesHandler
             return new ApiException.FieldError(field, "locked-by-transactions", //$NON-NLS-1$
                             "currency cannot be changed while the instrument has transactions"); //$NON-NLS-1$
 
+        return null;
+    }
+
+    private static ApiException.FieldError allowQuoteFeedOrNull(Client client, Security security, String field,
+                    JsonElement value)
+    {
+        if (value.isJsonNull())
+            return null;
+        if (!isString(value))
+            return new ApiException.FieldError(field, "invalid-type", field + " must be a string or null"); //$NON-NLS-1$ //$NON-NLS-2$
+        if (Factory.getQuoteFeedProvider(value.getAsString()) == null)
+            return new ApiException.FieldError(field, "invalid-value", "not a quote feed of this application"); //$NON-NLS-1$ //$NON-NLS-2$
         return null;
     }
 
