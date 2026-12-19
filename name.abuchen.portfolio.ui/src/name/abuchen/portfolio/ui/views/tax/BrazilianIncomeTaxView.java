@@ -6,11 +6,17 @@ import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import jakarta.inject.Inject;
 
+import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.action.ToolBarManager;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.viewers.ArrayContentProvider;
@@ -24,17 +30,26 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 
 import name.abuchen.portfolio.model.Classification;
+import name.abuchen.portfolio.model.Classification.Assignment;
+import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.model.TaxonomyTemplate;
 import name.abuchen.portfolio.money.CurrencyConverterImpl;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 import name.abuchen.portfolio.money.Values;
+import name.abuchen.portfolio.snapshot.filter.PortfolioClientFilter;
 import name.abuchen.portfolio.snapshot.tax.BrazilianIncomeTax;
 import name.abuchen.portfolio.snapshot.tax.BrazilianIncomeTax.Assessment;
 import name.abuchen.portfolio.snapshot.tax.BrazilianIncomeTax.Darf;
 import name.abuchen.portfolio.snapshot.tax.BrazilianIncomeTax.Result;
+import name.abuchen.portfolio.snapshot.tax.BrazilianIncomeTax.Trade;
+import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
 import name.abuchen.portfolio.ui.editor.AbstractFinanceView;
+import name.abuchen.portfolio.ui.util.ClientFilterDropDown;
+import name.abuchen.portfolio.ui.util.DropDown;
+import name.abuchen.portfolio.ui.util.action.MenuContribution;
 import name.abuchen.portfolio.ui.util.viewers.CopyPasteSupport;
 
 /** Monthly assessment of the Brazilian income tax on capital gains, with the DARFs to pay. */
@@ -45,6 +60,10 @@ public class BrazilianIncomeTaxView extends AbstractFinanceView
     @Inject
     private ExchangeRateProviderFactory factory;
 
+    private static final String CLASSIFICATION_KEY = BrazilianIncomeTaxView.class.getSimpleName() + "-classification"; //$NON-NLS-1$
+
+    private ClientFilterDropDown clientFilter;
+    private DropDown classificationFilter;
     private Label hint;
     private TableViewer results;
     private TableViewer darfs;
@@ -53,6 +72,77 @@ public class BrazilianIncomeTaxView extends AbstractFinanceView
     protected String getDefaultTitle()
     {
         return Messages.LabelBrazilianIncomeTax;
+    }
+
+    @Override
+    protected void addButtons(ToolBarManager toolBar)
+    {
+        clientFilter = new ClientFilterDropDown(getClient(), getPreferenceStore(),
+                        BrazilianIncomeTaxView.class.getSimpleName(), filter -> notifyModelUpdated());
+        toolBar.add(clientFilter);
+
+        classificationFilter = new DropDown(Messages.LabelFilterByClassification, Images.FILTER_OFF, SWT.NONE,
+                        manager -> {
+                            Optional<Classification> selected = selectedClassification();
+                            manager.add(new MenuContribution(Messages.LabelAllSecurities,
+                                            () -> selectClassification(null), selected.isEmpty()));
+                            for (Taxonomy taxonomy : getClient().getTaxonomies())
+                            {
+                                MenuManager submenu = new MenuManager(taxonomy.getName());
+                                manager.add(submenu);
+                                for (Classification c : taxonomy.getAllClassifications())
+                                {
+                                    if (c.getParent() != null)
+                                        submenu.add(new MenuContribution(c.getPathName(false),
+                                                        () -> selectClassification(c),
+                                                        selected.map(c::equals).orElse(false)));
+                                }
+                            }
+                        });
+        updateClassificationImage();
+        toolBar.add(classificationFilter);
+    }
+
+    /** The portfolios of the selected filter; accounts and weights of the filter do not apply. */
+    private Predicate<Portfolio> includedPortfolios()
+    {
+        if (clientFilter != null && clientFilter.getSelectedFilter() instanceof PortfolioClientFilter filter)
+        {
+            Set<Object> elements = Set.of(filter.getAllElements());
+            return elements::contains;
+        }
+        return p -> true;
+    }
+
+    private Optional<Classification> selectedClassification()
+    {
+        String id = getPreferenceStore().getString(CLASSIFICATION_KEY);
+        if (id == null || id.isEmpty())
+            return Optional.empty();
+        return getClient().getTaxonomies().stream().map(t -> t.getClassificationById(id)).filter(c -> c != null)
+                        .findFirst();
+    }
+
+    private void selectClassification(Classification classification)
+    {
+        getPreferenceStore().setValue(CLASSIFICATION_KEY, classification == null ? "" : classification.getId()); //$NON-NLS-1$
+        updateClassificationImage();
+        notifyModelUpdated();
+    }
+
+    private void updateClassificationImage()
+    {
+        classificationFilter.setImage(selectedClassification().isPresent() ? Images.FILTER_ON : Images.FILTER_OFF);
+    }
+
+    private static void collect(Classification classification, Set<Security> securities)
+    {
+        for (Assignment assignment : classification.getAssignments())
+        {
+            if (assignment.getInvestmentVehicle() instanceof Security security)
+                securities.add(security);
+        }
+        classification.getChildren().forEach(child -> collect(child, securities));
     }
 
     @Override
@@ -115,8 +205,24 @@ public class BrazilianIncomeTaxView extends AbstractFinanceView
                         : Messages.LabelBrazilianIncomeTaxMissingTaxonomy, name));
         hint.getParent().layout(true);
 
-        Assessment assessment = BrazilianIncomeTax.assess(getClient(),
-                        new CurrencyConverterImpl(factory, getClient().getBaseCurrency()));
+        Assessment assessment = new Assessment(List.of(), List.of());
+        Optional<Taxonomy> taxonomy = BrazilianIncomeTax.findTaxonomy(getClient());
+        if (taxonomy.isPresent())
+        {
+            List<Trade> trades = BrazilianIncomeTax.trades(getClient(), taxonomy.get(), includedPortfolios(),
+                            new CurrencyConverterImpl(factory, getClient().getBaseCurrency()));
+
+            Optional<Classification> classification = selectedClassification();
+            if (classification.isPresent())
+            {
+                Set<Security> included = new HashSet<>();
+                collect(classification.get(), included);
+                trades = trades.stream().filter(t -> included.contains(t.security())).toList();
+            }
+
+            assessment = BrazilianIncomeTax.assess(BrazilianIncomeTax.sales(trades),
+                            BrazilianIncomeTax.DEFAULT_RULES);
+        }
         results.setInput(assessment.results());
         darfs.setInput(assessment.darfs().reversed());
     }

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 import name.abuchen.portfolio.model.Classification;
 import name.abuchen.portfolio.model.Client;
@@ -125,42 +126,46 @@ public final class BrazilianIncomeTax
         return client.getTaxonomies().stream().filter(t -> TAXONOMY_KEY.equals(t.getRoot().getKey())).findFirst();
     }
 
-    public static Assessment assess(Client client, CurrencyConverter converter)
-    {
-        return assess(sales(trades(client, converter)), DEFAULT_RULES);
-    }
 
     /**
      * Collects purchases, sales and deliveries of the securities assigned to
-     * the tax taxonomy, in date order and in the converter's currency.
+     * the tax taxonomy, from the included portfolios, in date order and in the
+     * converter's currency. A transfer from a portfolio left out enters as a
+     * purchase at the transferred amount; a transfer to one leaves as a removal.
      */
-    public static List<Trade> trades(Client client, CurrencyConverter converter)
+    public static List<Trade> trades(Client client, Taxonomy taxonomy, Predicate<Portfolio> included,
+                    CurrencyConverter converter)
     {
-        Optional<Taxonomy> taxonomy = findTaxonomy(client);
-        if (taxonomy.isEmpty())
-            return List.of();
         Map<Security, Optional<String>> groups = new HashMap<>();
 
         List<Trade> trades = new ArrayList<>();
         for (Portfolio portfolio : client.getPortfolios())
         {
+            if (!included.test(portfolio))
+                continue;
+
             for (PortfolioTransaction tx : portfolio.getTransactions())
             {
+                boolean crossesOut = tx.getCrossEntry() != null
+                                && tx.getCrossEntry().getCrossOwner(tx) instanceof Portfolio other
+                                && !included.test(other);
                 Trade.Kind kind = switch (tx.getType())
                 {
                     case BUY, DELIVERY_INBOUND -> Trade.Kind.BUY;
                     case SELL -> Trade.Kind.SELL;
                     case DELIVERY_OUTBOUND -> Trade.Kind.REMOVE;
-                    default -> null;
+                    case TRANSFER_IN -> crossesOut ? Trade.Kind.BUY : null;
+                    case TRANSFER_OUT -> crossesOut ? Trade.Kind.REMOVE : null;
                 };
                 if (kind == null)
                     continue;
 
                 Security security = tx.getSecurity();
-                Optional<String> group = groups.computeIfAbsent(security, s -> taxonomy.get().getClassifications(s)
+                Optional<String> group = groups.computeIfAbsent(security, s -> taxonomy.getClassifications(s)
                                 .stream().findFirst().map(Classification::getKey));
                 if (group.isEmpty())
                     continue;
+
                 BigDecimal qty = BigDecimal.valueOf(tx.getShares()).movePointLeft(Values.Share.precision());
                 BigDecimal gross = amount(tx.getGrossValue(converter).getAmount());
                 BigDecimal charges = amount(tx.getUnitSum(Unit.Type.FEE, converter).getAmount()

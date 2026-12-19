@@ -756,6 +756,7 @@ public class Messages extends NLS
     public static String LabelFIRETimeToFIRE;
     public static String LabelFIREWidget;
     public static String LabelFibonacciRetracement;
+    public static String LabelFilterByClassification;
     public static String LabelFirstDayOfWeek;
     public static String LabelFontSize;
     public static String LabelFormatJSON;

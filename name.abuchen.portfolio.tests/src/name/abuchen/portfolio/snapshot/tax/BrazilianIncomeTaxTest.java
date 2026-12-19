@@ -25,6 +25,8 @@ import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.junit.TaxonomyBuilder;
 import name.abuchen.portfolio.junit.TestCurrencyConverter;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Taxonomy;
 import name.abuchen.portfolio.model.TaxonomyTemplate;
@@ -286,16 +288,6 @@ public class BrazilianIncomeTaxTest
     }
 
     @Test
-    public void testNoTradesWithoutTheTaxTaxonomy()
-    {
-        Client client = new Client();
-        Security stock = new SecurityBuilder().addTo(client);
-        new PortfolioBuilder().buy(stock, "2024-01-02", PortfolioBuilder.sharesOf(1), PortfolioBuilder.amountOf(10))
-                        .addTo(client);
-        assertThat(BrazilianIncomeTax.trades(client, new TestCurrencyConverter()).isEmpty(), is(true));
-    }
-
-    @Test
     public void testTemplateBuildsTheTaxTaxonomy()
     {
         Client client = new Client();
@@ -325,7 +317,7 @@ public class BrazilianIncomeTaxTest
                                         PortfolioBuilder.amountOf(50), 0, 0)
                         .addTo(client);
 
-        List<Trade> trades = new ArrayList<>(BrazilianIncomeTax.trades(client, new TestCurrencyConverter()));
+        List<Trade> trades = new ArrayList<>(BrazilianIncomeTax.trades(client, taxonomy, p -> true, new TestCurrencyConverter()));
         assertThat(trades.size(), is(2));
         assertThat(trades.get(0).group(), is(STOCKS));
         eq(trades.get(0).gross(), "1000");
@@ -335,5 +327,40 @@ public class BrazilianIncomeTaxTest
         var sales = BrazilianIncomeTax.sales(trades);
         eq(sales.get(0).basis(), "1010");
         eq(sales.get(0).gain(), "485");
+    }
+
+    @Test
+    public void testFilteredPortfolioKeepsTheTransferredCost()
+    {
+        Client client = new Client();
+        Taxonomy taxonomy = new TaxonomyBuilder().addClassification("crypto").addTo(client);
+        taxonomy.getRoot().setKey(BrazilianIncomeTax.TAXONOMY_KEY);
+        taxonomy.getClassificationById("crypto").setKey(CRYPTO);
+        Security btc = new SecurityBuilder().assign(taxonomy, "crypto").addTo(client);
+
+        Portfolio other = new PortfolioBuilder()
+                        .buy(btc, "2024-01-02", PortfolioBuilder.sharesOf(2), PortfolioBuilder.amountOf(200))
+                        .addTo(client);
+        Portfolio declared = new PortfolioBuilder()
+                        .sell(btc, "2024-01-04", PortfolioBuilder.sharesOf(1), PortfolioBuilder.amountOf(300))
+                        .addTo(client);
+
+        PortfolioTransferEntry transfer = new PortfolioTransferEntry(other, declared);
+        transfer.setDate(LocalDate.parse("2024-01-03").atStartOfDay());
+        transfer.setSecurity(btc);
+        transfer.setShares(PortfolioBuilder.sharesOf(1));
+        transfer.setAmount(PortfolioBuilder.amountOf(100));
+        transfer.setCurrencyCode(btc.getCurrencyCode());
+        transfer.insert();
+
+        var sales = BrazilianIncomeTax.sales(
+                        BrazilianIncomeTax.trades(client, taxonomy, declared::equals, new TestCurrencyConverter()));
+        assertThat(sales.size(), is(1));
+        eq(sales.get(0).basis(), "100");
+        eq(sales.get(0).gain(), "200");
+
+        var all = BrazilianIncomeTax.sales(
+                        BrazilianIncomeTax.trades(client, taxonomy, p -> true, new TestCurrencyConverter()));
+        eq(all.get(0).basis(), "100");
     }
 }
