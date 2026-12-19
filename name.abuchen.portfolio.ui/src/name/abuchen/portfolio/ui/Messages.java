@@ -1308,6 +1308,7 @@ public class Messages extends NLS
     public static String PrefLabelProxyHost;
     public static String PrefLabelProxyPort;
     public static String PrefLabelQuoteDigits;
+    public static String PrefLabelRestApiAllowSave;
     public static String PrefLabelRestApiEnable;
     public static String PrefLabelRestApiPort;
     public static String PrefLabelSharesDigits;

@@ -25,8 +25,9 @@ public final class McpInstructions
                     no default file. An empty list is not an error: only the user can share a file, under Preferences → MCP Server & REST API.
 
                     **Writes are not saved to disk.** The update, create and delete tools change the file open in \
-                    the application and leave it unsaved, indistinguishable from an edit the user made by hand. There is no \
-                    save operation here — tell the user to save, or to close without saving to discard.
+                    the application and leave it unsaved, indistinguishable from an edit the user made by hand. Only when the \
+                    user asks, save with pp_save_file — it works if they allowed it in the preferences; otherwise tell them \
+                    to save, or to close without saving to discard.
 
                     **Rates and weights are fractions, never percentages.** A `ttwror` of 0.0723 is 7.23%; a `weight` of \
                     0.6875 is 68.75%. Multiply by 100 before showing one.

@@ -28,6 +28,8 @@ import name.abuchen.portfolio.rest.internal.PricesHandler;
 import name.abuchen.portfolio.rest.internal.Request;
 import name.abuchen.portfolio.rest.internal.Response;
 import name.abuchen.portfolio.rest.internal.Router;
+import name.abuchen.portfolio.rest.internal.SaveChangeLog;
+import name.abuchen.portfolio.rest.internal.SaveHandler;
 import name.abuchen.portfolio.rest.internal.SecuritiesHandler;
 import name.abuchen.portfolio.rest.internal.TradesHandler;
 import name.abuchen.portfolio.rest.internal.TransactionChangeLog;
@@ -65,7 +67,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the thirty-five tools cannot drift from the routes they
+        // back into it, so the thirty-six tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -83,6 +85,16 @@ public final class ApiRoutes
                         request -> PairingHandler.poll(pairing, request.pathParam("id"))); //$NON-NLS-1$
 
         router.add("GET", "/v1/files", onUiThread(host, files::list)); //$NON-NLS-1$ //$NON-NLS-2$
+
+        router.add("POST", "/v1/files/{file}/save", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var allowed = RestApiWorkspace.preferences().getBoolean(RestApiConstants.PREF_ALLOW_SAVE,
+                                            false);
+                            var result = SaveHandler.save(file, allowed);
+                            if (result.get("saved").getAsBoolean()) //$NON-NLS-1$
+                                SaveChangeLog.record(file.getLabel());
+                            return Response.json(200, result);
+                        }));
 
         router.add("GET", "/v1/files/{file}/instruments", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, SecuritiesHandler.list(client))));

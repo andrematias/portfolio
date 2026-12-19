@@ -416,6 +416,44 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/files/{file}/save:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    post:
+      operationId: saveFile
+      tags: [Files]
+      summary: Save a file to disk
+      description: |
+        Writes the file as the user's Save does, backup included, without any
+        dialog. Allowed only when the user ticked **Allow API clients to save
+        files** in the preferences; otherwise `409 save-not-allowed`. A file
+        without unsaved changes is not written (`saved: false`).
+      responses:
+        "200":
+          description: Whether the file was written
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved]
+                properties:
+                  saved:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/instruments:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -3848,6 +3886,8 @@ components:
             - https://portfolio-performance.info/rest/problems/file-not-open
             - https://portfolio-performance.info/rest/problems/ambiguous-alias
             - https://portfolio-performance.info/rest/problems/delete-blocked
+            - https://portfolio-performance.info/rest/problems/save-not-allowed
+            - https://portfolio-performance.info/rest/problems/save-failed
             - https://portfolio-performance.info/rest/problems/validation
             - https://portfolio-performance.info/rest/problems/user-interaction
             - https://portfolio-performance.info/rest/problems/pairing-pending

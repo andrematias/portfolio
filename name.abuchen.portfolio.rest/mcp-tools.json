@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the thirty-five tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the thirty-six tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -27,6 +27,39 @@
         "openWorldHint": false
       },
       "bindings": []
+    },
+    {
+      "name": "pp_save_file",
+      "operationId": "saveFile",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/save",
+      "description": "Write the file to disk, as the user's Save does, including the backup the application makes before saving. Every other write tool only changes the file open in the application; this makes those changes permanent, and the user can no longer discard them by closing without saving. Call it only when the user asked for the changes to be saved.\n\nIt works only if the user allowed it under Preferences → MCP Server & REST API; otherwise it is refused with save-not-allowed, and you tell the user to save in the application. A file without unsaved changes is not written, and the answer says `saved: false`. Like any write, it is refused while the user has a dialog open in the application.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        }
+      ]
     },
     {
       "name": "pp_list_instruments",

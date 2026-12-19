@@ -255,29 +255,7 @@ public class ClientInput
         BusyIndicator.showWhile(shell.getDisplay(), () -> {
             try
             {
-                if (preferences.getBoolean(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, true))
-                    createBackup(clientFile, "backup"); //$NON-NLS-1$
-
-                ClientFactory.save(client, clientFile);
-                storePreferences(false);
-
-                broker.post(UIConstants.Event.File.SAVED, clientFile.getAbsolutePath());
-
-                // Cancel any pending asyncExec dirty notification. If a background
-                // modification arrived during the save the on-disk file may not reflect
-                // it, so we conservatively remain dirty in that case.
-                boolean hadPendingModification;
-                boolean hadPendingRecalculate;
-                synchronized (pendingLock)
-                {
-                    hadPendingModification = pendingDirty;
-                    hadPendingRecalculate = pendingRecalculate;
-                    pendingDirty = false;
-                    pendingRecalculate = false;
-                }
-                setDirty(hadPendingModification, hadPendingRecalculate);
-
-                listeners.forEach(ClientInputListener::onSaved);
+                writeToFile();
             }
             catch (IOException e)
             {
@@ -285,6 +263,37 @@ public class ClientInput
                                 new Status(IStatus.ERROR, PortfolioPlugin.PLUGIN_ID, e.getMessage(), e));
             }
         });
+    }
+
+    /**
+     * Writes the client to its file without asking anything, as the REST API
+     * does; must be called on the UI thread of a file that has a path.
+     */
+    public void writeToFile() throws IOException
+    {
+        if (preferences.getBoolean(UIConstants.Preferences.CREATE_BACKUP_BEFORE_SAVING, true))
+            createBackup(clientFile, "backup"); //$NON-NLS-1$
+
+        ClientFactory.save(client, clientFile);
+        storePreferences(false);
+
+        broker.post(UIConstants.Event.File.SAVED, clientFile.getAbsolutePath());
+
+        // Cancel any pending asyncExec dirty notification. If a background
+        // modification arrived during the save the on-disk file may not reflect
+        // it, so we conservatively remain dirty in that case.
+        boolean hadPendingModification;
+        boolean hadPendingRecalculate;
+        synchronized (pendingLock)
+        {
+            hadPendingModification = pendingDirty;
+            hadPendingRecalculate = pendingRecalculate;
+            pendingDirty = false;
+            pendingRecalculate = false;
+        }
+        setDirty(hadPendingModification, hadPendingRecalculate);
+
+        listeners.forEach(ClientInputListener::onSaved);
     }
 
     public void doSaveAs(Shell shell, String extension, Set<SaveFlag> flags) // NOSONAR

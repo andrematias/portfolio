@@ -53,7 +53,7 @@ import name.abuchen.portfolio.ui.util.viewers.SafeTableColumnLayout;
 
 /**
  * Configures both local front doors - the MCP server and the REST API - which
- * are one server on one port behind one switch, because the thirty-five MCP tools
+ * are one server on one port behind one switch, because the thirty-six MCP tools
  * are the REST operations: global enable switch, port, the MCP URL, the
  * per-file opt-in with optional alias, and the authorized clients. Clients are
  * usually added through interactive pairing; "Add client" mints a token
@@ -144,6 +144,7 @@ public class RestApiPreferencePage extends PreferencePage
     private final ClientStore clientStore = RestApiWorkspace.getClientStore();
 
     private Button enableButton;
+    private Button allowSaveButton;
     private Text portText;
     private CheckboxTableViewer filesViewer;
     private TableViewer clientsViewer;
@@ -166,6 +167,11 @@ public class RestApiPreferencePage extends PreferencePage
         enableButton.setText(Messages.PrefLabelRestApiEnable);
         enableButton.setSelection(preferences.getBoolean(RestApiConstants.PREF_ENABLED, false));
         GridDataFactory.fillDefaults().span(2, 1).applyTo(enableButton);
+
+        allowSaveButton = new Button(container, SWT.CHECK);
+        allowSaveButton.setText(Messages.PrefLabelRestApiAllowSave);
+        allowSaveButton.setSelection(preferences.getBoolean(RestApiConstants.PREF_ALLOW_SAVE, false));
+        GridDataFactory.fillDefaults().span(2, 1).applyTo(allowSaveButton);
 
         new Label(container, SWT.NONE).setText(Messages.PrefLabelRestApiPort);
         portText = new Text(container, SWT.BORDER);
@@ -537,6 +543,7 @@ public class RestApiPreferencePage extends PreferencePage
         }
 
         preferences.putBoolean(RestApiConstants.PREF_ENABLED, enableButton.getSelection());
+        preferences.putBoolean(RestApiConstants.PREF_ALLOW_SAVE, allowSaveButton.getSelection());
         preferences.putInt(RestApiConstants.PREF_PORT, port);
         try
         {

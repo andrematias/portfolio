@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-five of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-six of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -334,12 +334,17 @@ set**: a response field marked `x-extensible-enum` in `openapi.yaml` — problem
 `code`, trade warning `code`, attribute `type`, holding `type`, dashboard setting `kind` — can gain values within v1, and each
 says what an unknown value means. A field with a plain `enum` is closed for v1.
 
-## Writes are not saved
+## Writes are not saved — unless the user allows it
 
 A write mutates the in-memory file and marks it dirty, exactly as if you had edited it in the UI —
 the change is visible immediately, and the user saves it (or discards it by closing without saving).
-**There is no save endpoint in v1.** If your script needs the change on disk, the user has to press
-save.
+
+`POST /v1/files/{file}/save` writes the file as the user's Save does, backup included, and answers
+`{"saved": true}`, or `false` when there was nothing to write. It works only if the user ticked
+**Allow API clients to save files** in the preferences; otherwise it is `409 save-not-allowed`, and a
+failed write is `500 save-failed`. Once saved, the user can no longer discard the changes by closing
+the file, which is why the switch is off by default. See
+[ADR 0006](../docs/adr/0006-save-files-through-the-api-when-the-user-allows-it.md).
 
 ## Errors
 

@@ -8,6 +8,9 @@ public final class RestApiConstants
     public static final String PREF_ENABLED = "enabled"; //$NON-NLS-1$
     public static final String PREF_PORT = "port"; //$NON-NLS-1$
 
+    /** whether API clients may save files; off unless the user turns it on */
+    public static final String PREF_ALLOW_SAVE = "allowSave"; //$NON-NLS-1$
+
     /** child node under {@link #PLUGIN_ID} holding the per-file access records */
     public static final String PREF_NODE_FILES = "files"; //$NON-NLS-1$
 

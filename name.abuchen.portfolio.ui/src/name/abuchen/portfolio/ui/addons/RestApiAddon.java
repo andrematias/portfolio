@@ -91,6 +91,18 @@ public class RestApiAddon
             return DashboardCatalogBuilder.build(input.getClient(), input.getPreferenceStore(),
                             input.getExchangeRateProviderFacory());
         }
+
+        @Override
+        public boolean isDirty()
+        {
+            return input.isDirty();
+        }
+
+        @Override
+        public void save() throws IOException
+        {
+            input.writeToFile();
+        }
     }
 
     private final class Host implements HostApplication

@@ -42,7 +42,7 @@ becomes a later thin adapter over the same service layer. The individual decisio
   also be a literal loopback authority (403 `forbidden-host`). No OS-level verification of the
   requesting process is attempted: the threat model is same-user local processes, which could
   already read files or key-log; the prompt therefore frames the name as *self-declared*.
-- **Writes are in-memory only; there is no save endpoint.** API mutations behave exactly like UI
+- **Writes are in-memory only; there is no save endpoint** (see ADR 0006 for the opt-in save). API mutations behave exactly like UI
   edits: mutate the `Client`, mark it dirty, let the UI refresh live. Only the user saves. An agent's
   changes can be reviewed and discarded by closing without saving.
 - **Reads and writes that directly inspect or mutate model entities are marshalled to the UI thread**
@@ -82,7 +82,8 @@ becomes a later thin adapter over the same service layer. The individual decisio
   the whole point of the narrow write surface is that no request may introduce inconsistent data.
 - *MCP as the transport*: deferred, not rejected. Scripts want plain HTTP, and the service layer seam
   lets MCP plug in later without a second model-access path.
-- *A save endpoint*: deferred as too dangerous for v1. May follow.
+- *A save endpoint*: deferred as too dangerous for v1. Added behind a user switch by
+  [ADR 0006](0006-save-files-through-the-api-when-the-user-allows-it.md).
 - *A single global token, copied by hand from the preferences* (the original decision): superseded.
   All-or-nothing revocation and no possibility of session-scoped grants; the manual copy step was
   also the worst part of the agent onboarding. Replaced by pairing before first release, so no

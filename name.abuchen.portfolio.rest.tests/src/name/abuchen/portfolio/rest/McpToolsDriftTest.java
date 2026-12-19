@@ -71,10 +71,10 @@ public class McpToolsDriftTest
 
     /** also asserts the document is reachable as a bundle entry, not just in the IDE */
     @Test
-    public void testTheThirtyFiveToolsAreServed()
+    public void testTheThirtySixToolsAreServed()
     {
-        assertThat(McpTools.all(), hasSize(35));
-        assertThat(McpTools.listPayload().size(), is(35));
+        assertThat(McpTools.all(), hasSize(36));
+        assertThat(McpTools.listPayload().size(), is(36));
     }
 
     @Test
@@ -169,7 +169,7 @@ public class McpToolsDriftTest
 
     /** no default file and no active file, on all but the first call */
     @Test
-    public void testFileIsRequiredOnThirtyFourOfThirtyFive()
+    public void testFileIsRequiredOnThirtyFiveOfThirtySix()
     {
         var without = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -249,8 +249,9 @@ public class McpToolsDriftTest
         {
             var annotations = tool.annotations();
             var readOnly = "GET".equals(tool.method());
-            // the one kind of write that only adds, and that repeats when repeated
-            var creates = "POST".equals(tool.method());
+            // the one kind of write that only adds, and that repeats when repeated;
+            // saving is a POST too, but it overwrites the file and repeats harmlessly
+            var creates = "POST".equals(tool.method()) && !"pp_save_file".equals(tool.name());
 
             assertThat(tool.name() + " readOnlyHint", annotations.get("readOnlyHint").getAsBoolean(), is(readOnly));
             // MCP defaults destructiveHint to true whenever readOnlyHint is
@@ -265,7 +266,7 @@ public class McpToolsDriftTest
         }
     }
 
-    /** exactly 15 writes, and they are the 15 the surface names */
+    /** exactly 16 writes, and they are the 16 the surface names */
     @Test
     public void testTheWriteToolsAreTheExpectedOnes()
     {
@@ -281,7 +282,8 @@ public class McpToolsDriftTest
                         "pp_create_investment_account_transaction", "pp_set_instrument_prices",
                         "pp_delete_cash_account_transaction", "pp_delete_investment_account_transaction",
                         "pp_create_cash_transfer", "pp_create_investment_transfer", "pp_update_dashboard",
-                        "pp_create_instrument", "pp_create_cash_account", "pp_create_investment_account"))));
+                        "pp_create_instrument", "pp_create_cash_account", "pp_create_investment_account",
+                        "pp_save_file"))));
     }
 
     @Test

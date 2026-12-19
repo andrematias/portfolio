@@ -1,5 +1,7 @@
 package name.abuchen.portfolio.rest.spi;
 
+import java.io.IOException;
+
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.money.ExchangeRateProviderFactory;
 
@@ -26,4 +28,19 @@ public interface OpenFile
 
     /** must be called on the UI thread */
     DashboardCatalog getDashboardCatalog();
+
+    /** true if the file has changes not yet written to disk; must be called on the UI thread */
+    default boolean isDirty()
+    {
+        return false;
+    }
+
+    /**
+     * Writes the file to its path, as the user's Save does, without any dialog;
+     * must be called on the UI thread.
+     */
+    default void save() throws IOException
+    {
+        throw new UnsupportedOperationException();
+    }
 }
