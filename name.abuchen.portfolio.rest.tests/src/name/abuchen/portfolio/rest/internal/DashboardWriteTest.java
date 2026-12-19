@@ -171,4 +171,53 @@ public class DashboardWriteTest
 
         assertThat(client.getDashboards().count(), is(1L));
     }
+
+    @Test
+    public void testUpdateKeepsIdPositionAndWhatIsNotSent()
+    {
+        var client = new Client();
+        DashboardsHandler.create(client, CATALOG, json("{'name':'First','columns':[{'widgets':[]}]}"));
+        DashboardsHandler.create(client, CATALOG, json("""
+                        {'name':'Second','columns':[{'relativeWidth':3,'widgets':[{'type':'HEADING','label':'A'}]}]}"""));
+        var second = client.getDashboards().toList().get(1);
+
+        DashboardsHandler.update(client, CATALOG, second.getId(), json("{'name':'Renamed'}"));
+
+        var renamed = client.getDashboards().toList().get(1);
+        assertThat(renamed.getId(), is(second.getId()));
+        assertThat(renamed.getName(), is("Renamed"));
+        assertThat(renamed.getColumns().get(0).getWeight(), is(3));
+        assertThat(renamed.getColumns().get(0).getWidgets().get(0).getLabel(), is("A"));
+
+        DashboardsHandler.update(client, CATALOG, second.getId(),
+                        json("{'columns':[{'widgets':[{'type':'HEADING','label':'B'}]},{}]}"));
+
+        var relaid = client.getDashboards().toList().get(1);
+        assertThat(relaid.getName(), is("Renamed"));
+        assertThat(relaid.getColumns().size(), is(2));
+        assertThat(relaid.getColumns().get(0).getWidgets().get(0).getLabel(), is("B"));
+        assertThat(client.getDashboards().count(), is(2L));
+    }
+
+    @Test
+    public void testInvalidUpdateChangesNothing()
+    {
+        var client = new Client();
+        DashboardsHandler.create(client, CATALOG, json("{'name':'First','columns':[{'widgets':[]}]}"));
+        var first = client.getDashboards().findFirst().orElseThrow();
+
+        for (var body : List.of("{}", "{'name':' ','columns':[{'widgets':[{'type':'NOPE'}]}]}"))
+        {
+            try
+            {
+                DashboardsHandler.update(client, CATALOG, first.getId(), json(body));
+                Assert.fail("expected a validation failure for " + body);
+            }
+            catch (ApiException e)
+            {
+                assertThat(e.getStatus(), is(422));
+            }
+        }
+        assertThat(client.getDashboards().findFirst().orElseThrow(), is(first));
+    }
 }

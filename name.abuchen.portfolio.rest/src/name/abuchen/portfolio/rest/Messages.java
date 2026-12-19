@@ -7,6 +7,7 @@ public class Messages extends NLS
     private static final String BUNDLE_NAME = Messages.class.getPackageName() + ".messages"; //$NON-NLS-1$
     public static String MsgApiDashboardCreated;
     public static String MsgApiDashboardDeleted;
+    public static String MsgApiDashboardUpdated;
     public static String MsgApiInstrumentChanged;
     public static String MsgApiInstrumentDeleted;
     public static String MsgApiInstrumentFieldChanged;

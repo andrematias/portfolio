@@ -33,6 +33,12 @@ public final class DashboardsHandler
         return EntityJson.toJson(DashboardWriter.create(client, catalog, body));
     }
 
+    public static JsonElement update(Client client, DashboardCatalog catalog, String uuid, JsonObject body)
+    {
+        var current = Entities.byUuid(client.getDashboards().toList(), Dashboard::getId, uuid);
+        return EntityJson.toJson(DashboardWriter.update(client, catalog, current, body));
+    }
+
     /** returns the name of the deleted dashboard */
     public static String delete(Client client, String uuid)
     {

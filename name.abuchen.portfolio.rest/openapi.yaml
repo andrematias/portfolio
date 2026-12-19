@@ -1385,6 +1385,45 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+    patch:
+      operationId: updateDashboard
+      tags: [Dashboards]
+      summary: Change a dashboard
+      description: |
+        Renames the dashboard, replaces its layout, or both; a field not sent stays
+        as it is. `columns` replaces the whole layout and is checked as on create.
+        The dashboard keeps its `uuid` and its position. Like every write, the
+        change is not saved to disk.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardPatch"
+      responses:
+        "200":
+          description: The dashboard as changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
     delete:
       operationId: deleteDashboard
       tags: [Dashboards]
@@ -2991,6 +3030,18 @@ components:
                         prescribes. A key the type does not list is rejected.
                       additionalProperties:
                         type: string
+
+    DashboardPatch:
+      type: object
+      description: At least one of `name` and `columns`.
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: A new name.
+        columns:
+          $ref: "#/components/schemas/DashboardCreate/properties/columns"
 
     DashboardWidgetType:
       type: object

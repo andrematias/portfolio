@@ -22,4 +22,9 @@ public final class DashboardChangeLog
     {
         PortfolioLog.info(MessageFormat.format(Messages.MsgApiDashboardDeleted, dashboardName, fileLabel), List.of());
     }
+
+    public static void recordUpdate(String fileLabel, String dashboardName)
+    {
+        PortfolioLog.info(MessageFormat.format(Messages.MsgApiDashboardUpdated, dashboardName, fileLabel), List.of());
+    }
 }

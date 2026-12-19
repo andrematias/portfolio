@@ -367,7 +367,10 @@ public class DashboardView extends AbstractHistoricView
         {
             if (getClient().getDashboards().noneMatch(d -> d == dashboard))
             {
-                selectDashboard(getClient().getDashboards().findFirst().orElseGet(() -> {
+                // an update replaces the dashboard by one with the same id
+                var replacement = getClient().getDashboards().filter(d -> d.getId().equals(dashboard.getId()))
+                                .findFirst();
+                selectDashboard(replacement.or(() -> getClient().getDashboards().findFirst()).orElseGet(() -> {
                     Dashboard newDashboard = createDefaultDashboard();
                     getClient().addDashboard(newDashboard);
                     getClient().touch();

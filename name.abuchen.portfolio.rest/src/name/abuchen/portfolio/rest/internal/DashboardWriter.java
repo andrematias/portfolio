@@ -69,7 +69,13 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
 
         var dashboard = new Dashboard(UUID.randomUUID().toString());
 
-        var name = body.get("name");
+        readName(body.get("name"), dashboard);
+        readColumns(body.get("columns"), dashboard);
+        return dashboard;
+    }
+
+    private void readName(JsonElement name, Dashboard dashboard)
+    {
         if (name == null || name.isJsonNull())
             required("name");
         else if (!isString(name))
@@ -78,8 +84,10 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
             required("name");
         else
             dashboard.setName(name.getAsString());
+    }
 
-        var columns = body.get("columns");
+    private void readColumns(JsonElement columns, Dashboard dashboard)
+    {
         if (columns == null || columns.isJsonNull())
             required("columns");
         else if (!columns.isJsonArray())
@@ -92,8 +100,49 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
             for (JsonElement column : columns.getAsJsonArray())
                 dashboard.getColumns().add(readColumn(column, "columns[" + index++ + "]"));
         }
+    }
 
-        return dashboard;
+    /**
+     * Replaces the dashboard by one with the same id at the same position: the
+     * name and the columns that are sent, the rest as it was. Replacing rather
+     * than editing in place lets an open dashboard view see the change.
+     */
+    /** Dashboard#copy drops the column widths */
+    private static Dashboard.Column copy(Dashboard.Column column)
+    {
+        var copy = new Dashboard.Column();
+        copy.setWeight(column.getWeight());
+        column.getWidgets().forEach(widget -> copy.getWidgets().add(widget.copy()));
+        return copy;
+    }
+
+    /* package */ static Dashboard update(Client client, DashboardCatalog catalog, Dashboard current,
+                    JsonObject body)
+    {
+        var writer = new DashboardWriter(catalog);
+        writer.rejectUnknownFields(body, DASHBOARD_FIELDS, "");
+        if (!body.has("name") && !body.has("columns"))
+            writer.required("name");
+
+        var updated = new Dashboard(current.getId());
+        updated.setName(current.getName());
+        updated.getConfiguration().putAll(current.getConfiguration());
+
+        if (body.has("name"))
+            writer.readName(body.get("name"), updated);
+        if (body.has("columns"))
+            writer.readColumns(body.get("columns"), updated);
+        else
+            current.getColumns().forEach(column -> updated.getColumns().add(copy(column)));
+
+        if (!writer.errors.isEmpty())
+            throw ApiException.validation(writer.errors);
+
+        int index = client.getDashboards().toList().indexOf(current);
+        client.removeDashboard(current);
+        client.addDashboard(index, updated);
+        client.markDirty();
+        return updated;
     }
 
     private Dashboard.Column readColumn(JsonElement element, String path)

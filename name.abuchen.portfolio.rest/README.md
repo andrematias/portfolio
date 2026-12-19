@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-one of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-two of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -304,8 +304,13 @@ dashboards.
 
 ### `DELETE /v1/files/{file}/dashboards/{uuid}`
 
-`204`. Nothing refers to a dashboard, so nothing blocks the delete. There is no update: to change a
-dashboard, create the new version and delete the old one.
+`204`. Nothing refers to a dashboard, so nothing blocks the delete.
+
+### `PATCH /v1/files/{file}/dashboards/{uuid}`
+
+Renames a dashboard (`name`), replaces its layout (`columns`, checked as on create), or both; a field
+not sent stays. The dashboard keeps its `uuid` and its place, and an open dashboard view follows.
+`columns` is the whole layout, not a merge of widgets: read the dashboard, change it, send it back.
 
 Both are written to the Error Log view, like the instrument writes, and both reach an open dashboard
 view through a model update — its tool bar and, if the shown dashboard was deleted, its content
