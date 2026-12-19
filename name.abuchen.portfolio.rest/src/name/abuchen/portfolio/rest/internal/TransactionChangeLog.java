@@ -17,4 +17,9 @@ public final class TransactionChangeLog
     {
         PortfolioLog.info(MessageFormat.format(Messages.MsgApiTransactionCreated, accountName, fileLabel), List.of());
     }
+
+    public static void recordDeletion(String fileLabel, String accountName)
+    {
+        PortfolioLog.info(MessageFormat.format(Messages.MsgApiTransactionDeleted, accountName, fileLabel), List.of());
+    }
 }

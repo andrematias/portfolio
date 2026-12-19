@@ -155,4 +155,34 @@ public class TransactionWriteTest
         assertThat(portfolio.getTransactions().size(), is(0));
         assertThat(cash.getTransactions().size(), is(0));
     }
+
+    @Test
+    public void testDeletingOneSideOfASellDeletesBoth()
+    {
+        TransactionsHandler.createTrade(client, portfolio.getUUID(), json("{'type':'sell','date':'2026-12-16',"
+                        + "'instrument':'" + fund.getUUID() + "','shares':1,'amount':10}"));
+        TransactionsHandler.createCash(client, cash.getUUID(),
+                        json("{'type':'deposit','date':'2026-12-19','amount':5}"));
+        var cashSide = cash.getTransactions().stream()
+                        .filter(t -> t.getType() == AccountTransaction.Type.SELL).findFirst().orElseThrow();
+
+        assertThat(TransactionsHandler.deleteCash(client, cash.getUUID(), cashSide.getUUID()), is("Cash"));
+
+        assertThat(portfolio.getTransactions().size(), is(0));
+        assertThat(cash.getTransactions().size(), is(1));
+    }
+
+    @Test
+    public void testDeletingAnUnknownTransactionIsNotFound()
+    {
+        try
+        {
+            TransactionsHandler.deleteInvestment(client, portfolio.getUUID(), "no-such-transaction");
+            Assert.fail("expected not found");
+        }
+        catch (ApiException e)
+        {
+            assertThat(e.getStatus(), is(404));
+        }
+    }
 }

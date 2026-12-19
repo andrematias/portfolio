@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-seven of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-nine of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -226,6 +226,13 @@ Both writes are checked as a whole before anything is recorded, and every violat
 rate is recorded through the API. **Neither write is idempotent** — the same body twice records two
 transactions, so a client syncing from another system lists first and records only what is missing.
 Each write is noted in the Error Log view.
+
+### `DELETE /v1/files/{file}/cash-accounts/{uuid}/transactions/{transaction}`
+### `DELETE /v1/files/{file}/investment-accounts/{uuid}/transactions/{transaction}`
+
+`204`. Deletes a transaction found in the list above. A buy or a sell takes its other side along, and
+so does either leg of a transfer, as deleting it in the application does. There is no update: to
+correct a transaction, delete it and record the corrected one.
 
 ### `GET /v1/files/{file}/dashboards[/{uuid}]`
 

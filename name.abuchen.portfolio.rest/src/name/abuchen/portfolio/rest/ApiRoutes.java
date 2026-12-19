@@ -64,7 +64,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the twenty-seven tools cannot drift from the routes they
+        // back into it, so the twenty-nine tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -130,6 +130,13 @@ public final class ApiRoutes
                             TransactionChangeLog.recordCreation(file.getLabel(), created.ownerName());
                             return Response.json(201, created.entity());
                         }));
+        router.add("DELETE", "/v1/files/{file}/cash-accounts/{uuid}/transactions/{transaction}", //$NON-NLS-1$ //$NON-NLS-2$
+                        write(resolver, host, (file, req) -> {
+                            var account = TransactionsHandler.deleteCash(file.getClient(), req.pathParam("uuid"), //$NON-NLS-1$
+                                            req.pathParam("transaction")); //$NON-NLS-1$
+                            TransactionChangeLog.recordDeletion(file.getLabel(), account);
+                            return Response.noContent();
+                        }));
 
         router.add("GET", "/v1/files/{file}/investment-accounts", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, PortfoliosHandler.list(client))));
@@ -144,6 +151,13 @@ public final class ApiRoutes
                                             parseObject(req));
                             TransactionChangeLog.recordCreation(file.getLabel(), created.ownerName());
                             return Response.json(201, created.entity());
+                        }));
+        router.add("DELETE", "/v1/files/{file}/investment-accounts/{uuid}/transactions/{transaction}", //$NON-NLS-1$ //$NON-NLS-2$
+                        write(resolver, host, (file, req) -> {
+                            var account = TransactionsHandler.deleteInvestment(file.getClient(), req.pathParam("uuid"), //$NON-NLS-1$
+                                            req.pathParam("transaction")); //$NON-NLS-1$
+                            TransactionChangeLog.recordDeletion(file.getLabel(), account);
+                            return Response.noContent();
                         }));
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

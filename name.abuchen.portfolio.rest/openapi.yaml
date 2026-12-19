@@ -843,6 +843,42 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/files/{file}/cash-accounts/{uuid}/transactions/{transaction}:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+      - name: transaction
+        in: path
+        required: true
+        description: The `uuid` of the transaction, from the list of the cash account's transactions.
+        schema:
+          type: string
+    delete:
+      operationId: deleteCashAccountTransaction
+      tags: [Cash accounts]
+      summary: Delete a transaction of a cash account
+      description: |
+        Deletes the transaction. A buy or a sell takes its other side along, and so
+        does either leg of a transfer — as deleting it in the application does.
+        Like every write, the change is not saved to disk.
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/investment-accounts:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -996,6 +1032,42 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/investment-accounts/{uuid}/transactions/{transaction}:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+      - name: transaction
+        in: path
+        required: true
+        description: The `uuid` of the transaction, from the list of the investment account's transactions.
+        schema:
+          type: string
+    delete:
+      operationId: deleteInvestmentAccountTransaction
+      tags: [Investment accounts]
+      summary: Delete a transaction of a investment account
+      description: |
+        Deletes the transaction. A buy or a sell takes its other side along, and so
+        does either leg of a transfer — as deleting it in the application does.
+        Like every write, the change is not saved to disk.
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "423":
           $ref: "#/components/responses/Locked"
         "500":

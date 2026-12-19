@@ -152,6 +152,27 @@ public final class TransactionsHandler
         return new Created(portfolio.getName(), EntityJson.toJson(transaction));
     }
 
+    /** returns the name of the account the transaction was deleted from */
+    public static String deleteCash(Client client, String uuid, String transactionUuid)
+    {
+        var account = Entities.byUuid(client.getAccounts(), Account::getUUID, uuid);
+        var transaction = Entities.byUuid(account.getTransactions(), Transaction::getUUID, transactionUuid);
+        // removes the other side of a buy, sell or transfer as well
+        account.deleteTransaction(transaction, client);
+        client.markDirty();
+        return account.getName();
+    }
+
+    /** returns the name of the investment account the transaction was deleted from */
+    public static String deleteInvestment(Client client, String uuid, String transactionUuid)
+    {
+        var portfolio = Entities.byUuid(client.getPortfolios(), Portfolio::getUUID, uuid);
+        var transaction = Entities.byUuid(portfolio.getTransactions(), Transaction::getUUID, transactionUuid);
+        portfolio.deleteTransaction(transaction, client);
+        client.markDirty();
+        return portfolio.getName();
+    }
+
     /* package */ static String kebab(Enum<?> type)
     {
         return type.name().toLowerCase(Locale.ROOT).replace('_', '-');
