@@ -129,6 +129,7 @@ public class Messages extends NLS
     public static String IssueTransactionMissingCurrencyCode;
     public static String IssueTransactionWithoutDate;
     public static String LabelAssetAllocation;
+    public static String LabelBCBCDI;
     public static String LabelCloseBrowserWindowAndGoBackToApplication;
     public static String LabelCommodity;
     public static String LabelCostMethodFIFO;
@@ -249,6 +250,8 @@ public class Messages extends NLS
     public static String LabelYahooFinance;
     public static String LabelYahooFinanceAdjustedClose;
     public static String MsgAlphaVantageAPIKeyMissing;
+    public static String MsgBCBCDIInvalidPercent;
+    public static String MsgBCBCDIMissingStartPrice;
     public static String MsgCheckConfiguredAndCalculatedGrossValueDoNotMatch;
     public static String MsgCheckDividendsMustHaveASecurity;
     public static String MsgCheckGrossValueUnitForexMismatch;
@@ -273,6 +276,7 @@ public class Messages extends NLS
     public static String MsgErrorCannotRetrieveExchangeRateForCurrency;
     public static String MsgErrorCashDividendCorrectionUnmatched;
     public static String MsgErrorDecrypting;
+    public static String MsgErrorDownloadBCBCDI;
     public static String MsgErrorDownloadECBStatisticalDataWarehouse;
     public static String MsgErrorDownloadEurostatHICP;
     public static String MsgErrorDownloadYahoo;

@@ -29,6 +29,7 @@ import name.abuchen.portfolio.online.QuoteFeed;
 import name.abuchen.portfolio.online.QuoteFeedData;
 import name.abuchen.portfolio.online.impl.AMFIIndiaQuoteFeed;
 import name.abuchen.portfolio.online.impl.AlphavantageQuoteFeed;
+import name.abuchen.portfolio.online.impl.BCBCDIQuoteFeed;
 import name.abuchen.portfolio.online.impl.BinanceQuoteFeed;
 import name.abuchen.portfolio.online.impl.BinanceFuturesUsdsMarginedQuoteFeed;
 import name.abuchen.portfolio.online.impl.MEXCQuoteFeed;
@@ -276,6 +277,8 @@ public class HistoricalQuoteProviderPage extends AbstractQuoteProviderPage
             return SiftingQuoteFeed.ID //
                             + getModel().getTickerSymbol() //
                             + String.valueOf(getModel().getFeedProperty(SiftingQuoteFeed.SIFTING_ASSET_CLASS));
+        else if (BCBCDIQuoteFeed.ID.equals(getFeed()))
+            return BCBCDIQuoteFeed.ID + String.valueOf(getModel().getFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT));
         else if (MFAPIQuoteFeed.ID.equals(getFeed()))
             return MFAPIQuoteFeed.ID + String.valueOf(getModel().getFeedProperty(MFAPIQuoteFeed.SCHEME_CODE));
         else if (EODHistoricalDataQuoteFeed.ID.equals(getFeed()))

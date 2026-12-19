@@ -593,6 +593,8 @@ public class Messages extends NLS
     public static String LabelBenchmarks;
     public static String LabelBiggerSize;
     public static String LabelBlueGrayOrange;
+    public static String LabelCDIPercent;
+    public static String LabelCDIPercentHint;
     public static String LabelCapitalGains;
     public static String LabelCapitalGainsMethod;
     public static String LabelCategoryOtherMovements;

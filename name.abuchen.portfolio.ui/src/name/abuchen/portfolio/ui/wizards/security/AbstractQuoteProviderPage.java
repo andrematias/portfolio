@@ -38,6 +38,7 @@ import name.abuchen.portfolio.model.Exchange;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.online.QuoteFeed;
 import name.abuchen.portfolio.online.impl.AlphavantageQuoteFeed;
+import name.abuchen.portfolio.online.impl.BCBCDIQuoteFeed;
 import name.abuchen.portfolio.online.impl.BinanceFuturesUsdsMarginedQuoteFeed;
 import name.abuchen.portfolio.online.impl.BinanceQuoteFeed;
 import name.abuchen.portfolio.online.impl.BitfinexQuoteFeed;
@@ -104,6 +105,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
     private Text textJsonPathVolume;
 
     private Label labelCoinGeckoCoinId;
+    private Label labelCDIPercent;
+    private Text textCDIPercent;
     private Text textCoinGeckoCoinId;
 
     private Text textSchemeCode;
@@ -331,6 +334,13 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
             textCoinGeckoCoinId.setText(coinId != null ? coinId : ""); //$NON-NLS-1$
         }
 
+        if (textCDIPercent != null
+                        && !textCDIPercent.getText().equals(model.getFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT)))
+        {
+            String percent = model.getFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT);
+            textCDIPercent.setText(percent != null ? percent : ""); //$NON-NLS-1$
+        }
+
         if (comboSiftingAssetClass != null && !Objects.equals(
                         comboSiftingAssetClass.getStructuredSelection().getFirstElement(),
                         SiftingQuoteFeed.AssetClass.of(model.getFeedProperty(SiftingQuoteFeed.SIFTING_ASSET_CLASS))))
@@ -540,6 +550,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
 
         boolean needsSchemeCode = feed != null && feed.getId() != null && feed.getId().equals(MFAPIQuoteFeed.ID);
 
+        boolean needsCDIPercent = feed != null && feed.getId() != null && feed.getId().equals(BCBCDIQuoteFeed.ID);
+
         if (textFeedURL != null)
         {
             textFeedURL.dispose();
@@ -585,6 +597,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
 
         labelCoinGeckoCoinId = disposeIf(labelCoinGeckoCoinId);
         textCoinGeckoCoinId = disposeIf(textCoinGeckoCoinId);
+        labelCDIPercent = disposeIf(labelCDIPercent);
+        textCDIPercent = disposeIf(textCDIPercent);
 
         textSchemeCode = disposeIf(textSchemeCode);
 
@@ -811,6 +825,21 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
             deco.show();
         }
 
+        if (needsCDIPercent)
+        {
+            labelCDIPercent = new Label(grpQuoteFeed, SWT.NONE);
+            labelCDIPercent.setText(Messages.LabelCDIPercent);
+
+            textCDIPercent = new Text(grpQuoteFeed, SWT.BORDER);
+            GridDataFactory.fillDefaults().span(2, 1).hint(60, SWT.DEFAULT).applyTo(textCDIPercent);
+            textCDIPercent.addModifyListener(e -> onCDIPercentChanged());
+
+            ControlDecoration deco = new ControlDecoration(textCDIPercent, SWT.CENTER | SWT.RIGHT);
+            deco.setDescriptionText(Messages.LabelCDIPercentHint);
+            deco.setMarginWidth(2);
+            deco.show();
+        }
+
         if (needsSchemeCode)
         {
             labelDetailData.setText("Scheme Code"); //$NON-NLS-1$
@@ -851,7 +880,7 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
         }
 
         if (!dropDown && !feedURL && !needsTicker && !needsQuandlCode && !needsJsonPath && !needsCoinGeckoCoinId
-                        && !needsSchemeCode && !needsSiftingAssetClass)
+                        && !needsSchemeCode && !needsSiftingAssetClass && !needsCDIPercent)
         {
             labelDetailData.setText(""); //$NON-NLS-1$
         }
@@ -968,6 +997,13 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
             String coinId = model.getFeedProperty(CoinGeckoQuoteFeed.COINGECKO_COIN_ID);
             if (coinId != null)
                 textCoinGeckoCoinId.setText(coinId);
+        }
+
+        if (textCDIPercent != null)
+        {
+            String percent = model.getFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT);
+            if (percent != null)
+                textCDIPercent.setText(percent);
         }
 
         if (textSchemeCode != null)
@@ -1165,6 +1201,13 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
             String coinId = model.getFeedProperty(CoinGeckoQuoteFeed.COINGECKO_COIN_ID);
             if (coinId != null)
                 textCoinGeckoCoinId.setText(coinId);
+        }
+
+        if (textCDIPercent != null)
+        {
+            String percent = model.getFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT);
+            if (percent != null)
+                textCDIPercent.setText(percent);
         }
 
         if (textSchemeCode != null)
@@ -1438,6 +1481,17 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
         String coinId = textCoinGeckoCoinId.getText();
 
         model.setFeedProperty(CoinGeckoQuoteFeed.COINGECKO_COIN_ID, coinId.isEmpty() ? null : coinId);
+
+        QuoteFeed feed = (QuoteFeed) ((IStructuredSelection) comboProvider.getSelection()).getFirstElement();
+        showSampleQuotes(feed, null);
+        setStatus(null);
+    }
+
+    private void onCDIPercentChanged()
+    {
+        String percent = textCDIPercent.getText().trim();
+
+        model.setFeedProperty(BCBCDIQuoteFeed.CDI_PERCENT, percent.isEmpty() ? null : percent);
 
         QuoteFeed feed = (QuoteFeed) ((IStructuredSelection) comboProvider.getSelection()).getFirstElement();
         showSampleQuotes(feed, null);
