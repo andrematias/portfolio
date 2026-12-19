@@ -13,6 +13,7 @@ import name.abuchen.portfolio.model.AttributeFieldType;
 import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.online.Factory;
 import name.abuchen.portfolio.money.CurrencyUnit;
 
 public final class SecuritiesHandler
@@ -198,6 +199,72 @@ public final class SecuritiesHandler
 
         client.markDirty();
         return new PatchResult(EntityJson.toJson(client, security), security.getName(), changes);
+    }
+
+    /**
+     * Creates an instrument from the same fields a patch writes, plus its quote
+     * feed. Everything is checked on a detached instrument, which joins the file
+     * only when the whole body is valid.
+     */
+    public static PatchResult create(Client client, JsonObject body)
+    {
+        var security = new Security(null, client.getBaseCurrency());
+
+        var errors = new ArrayList<ApiException.FieldError>();
+        var assignments = new ArrayList<AttributeAssignment>();
+
+        if (!body.has("name")) //$NON-NLS-1$
+            errors.add(new ApiException.FieldError("name", "required", "name is required")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+        String feed = null;
+        for (var entry : body.entrySet())
+        {
+            if ("attributes".equals(entry.getKey())) //$NON-NLS-1$
+            {
+                stageAttributes(client, security, entry.getValue(), errors, assignments);
+                continue;
+            }
+            if ("quoteFeed".equals(entry.getKey())) //$NON-NLS-1$
+            {
+                feed = stringOrNull(entry.getValue());
+                if (feed != null && Factory.getQuoteFeedProvider(feed) == null)
+                    errors.add(new ApiException.FieldError(entry.getKey(), "invalid-value", //$NON-NLS-1$
+                                    "not a quote feed of this application")); //$NON-NLS-1$
+                continue;
+            }
+
+            var field = WRITABLE_FIELDS.get(entry.getKey());
+            if (field == null)
+            {
+                errors.add(new ApiException.FieldError(entry.getKey(), "unknown-field", "field is not writable")); //$NON-NLS-1$ //$NON-NLS-2$
+                continue;
+            }
+
+            var error = field.validator().validate(client, security, entry.getKey(), entry.getValue());
+            if (error != null)
+                errors.add(error);
+        }
+
+        if (!errors.isEmpty())
+            throw ApiException.validation(errors);
+
+        for (var entry : body.entrySet())
+        {
+            var field = WRITABLE_FIELDS.get(entry.getKey());
+            if (field != null)
+                field.setter().set(security, entry.getValue());
+        }
+        for (var assignment : assignments)
+        {
+            if (!assignment.clear())
+                security.getAttributes().put(assignment.type(), assignment.value());
+        }
+        if (feed != null)
+            security.setFeed(feed);
+
+        client.addSecurity(security);
+        client.markDirty();
+        return new PatchResult(EntityJson.toJson(client, security), security.getName(), List.of());
     }
 
     /**

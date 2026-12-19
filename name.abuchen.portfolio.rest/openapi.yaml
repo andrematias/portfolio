@@ -449,6 +449,45 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+    post:
+      operationId: createInstrument
+      tags: [Instruments]
+      summary: Create an instrument
+      description: |
+        Only `name` is required; `currencyCode` defaults to the file's base
+        currency. `quoteFeed` names one of the application's quote feeds, which
+        then fetches the prices using `tickerSymbol`.
+        Like every write, the change is not saved to disk. **Not idempotent.**
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstrumentCreate"
+      responses:
+        "201":
+          description: As created, with its new `uuid`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/instruments/{uuid}:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -722,6 +761,43 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+    post:
+      operationId: createCashAccount
+      tags: [Cash accounts]
+      summary: Create a cash account
+      description: |
+        `currencyCode` defaults to the file's base currency.
+        Like every write, the change is not saved to disk. **Not idempotent.**
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashAccountCreate"
+      responses:
+        "201":
+          description: As created, with its new `uuid`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/cash-accounts/{uuid}:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -909,6 +985,43 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      operationId: createInvestmentAccount
+      tags: [Investment accounts]
+      summary: Create an investment account
+      description: |
+        `referenceCashAccount` is required: buys and sells settle there.
+        Like every write, the change is not saved to disk. **Not idempotent.**
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvestmentAccountCreate"
+      responses:
+        "201":
+          description: As created, with its new `uuid`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvestmentAccount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
         "500":
           $ref: "#/components/responses/InternalError"
 
@@ -2525,6 +2638,9 @@ components:
         note:
           type: string
           description: Omitted when not set.
+        quoteFeed:
+          type: string
+          description: The id of the application's quote feed for the instrument. Omitted when not set.
         attributes:
           type: object
           description: |
@@ -2539,6 +2655,59 @@ components:
               - type: string
               - type: number
               - type: boolean
+
+    InstrumentCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        currencyCode:
+          type: [string, "null"]
+          description: ISO 4217 code, or `null` for a currency-less series. Defaults to the base currency.
+        isin:
+          type: string
+        wkn:
+          type: string
+        tickerSymbol:
+          type: string
+        note:
+          type: string
+        quoteFeed:
+          type: string
+          description: The id of one of the application's quote feeds, such as `YAHOO` or `BINANCE`.
+        attributes:
+          $ref: "#/components/schemas/InstrumentPatch/properties/attributes"
+
+    CashAccountCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        currencyCode:
+          type: string
+          description: ISO 4217 code. Defaults to the file's base currency.
+        note:
+          type: string
+
+    InvestmentAccountCreate:
+      type: object
+      additionalProperties: false
+      required: [name, referenceCashAccount]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        referenceCashAccount:
+          type: string
+          description: The `uuid` of the cash account buys and sells settle in.
+        note:
+          type: string
 
     InstrumentPatch:
       type: object

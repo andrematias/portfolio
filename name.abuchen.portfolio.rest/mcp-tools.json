@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the thirty-two tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the thirty-five tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -62,6 +62,131 @@
       ]
     },
     {
+      "name": "pp_create_instrument",
+      "operationId": "createInstrument",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/instruments",
+      "description": "Create an instrument — a stock, fund, bond, crypto asset or anything else that is held — and return it with its `uuid`. Only `name` is required; the currency defaults to the file's base currency. Name a `quoteFeed` such as `YAHOO` or `BINANCE` for the application to fetch prices itself, with the symbol it expects in `tickerSymbol`; otherwise set prices with pp_set_instrument_prices. Check pp_list_instruments first: an instrument that already exists should be reused, not duplicated.\n\nThis is not idempotent: calling it twice creates two, so list first when a call may be a retry. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The display name. Required."
+          },
+          "currencyCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The trading currency as an ISO 4217 code, or null for a currency-less series such as an index. Defaults to the file's base currency."
+          },
+          "isin": {
+            "type": "string",
+            "description": "The ISIN. Optional."
+          },
+          "wkn": {
+            "type": "string",
+            "description": "The WKN, the German securities identifier. Optional."
+          },
+          "tickerSymbol": {
+            "type": "string",
+            "description": "The ticker symbol, which the quote feed also uses, such as `BTC-USD` on Yahoo or `BTCBRL` on Binance. Optional."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note. Optional."
+          },
+          "quoteFeed": {
+            "type": "string",
+            "description": "The id of the application's quote feed for this instrument, such as `YAHOO` or `BINANCE`. Optional; without one, prices are set by hand."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Custom attributes to change, keyed by the opaque attribute `id` from pp_list_instrument_attribute_types — never by the name shown in the application. A value sets that attribute, null clears it, and any id you leave out is untouched. Every value has to match the attribute's declared type; an unknown id, a compound type this connector cannot write, or a mistyped value fails the whole call rather than being quietly skipped."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        },
+        {
+          "arg": "currencyCode",
+          "where": "body",
+          "wire": "currencyCode"
+        },
+        {
+          "arg": "isin",
+          "where": "body",
+          "wire": "isin"
+        },
+        {
+          "arg": "wkn",
+          "where": "body",
+          "wire": "wkn"
+        },
+        {
+          "arg": "tickerSymbol",
+          "where": "body",
+          "wire": "tickerSymbol"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        },
+        {
+          "arg": "quoteFeed",
+          "where": "body",
+          "wire": "quoteFeed"
+        },
+        {
+          "arg": "attributes",
+          "where": "body",
+          "wire": "attributes"
+        }
+      ]
+    },
+    {
       "name": "pp_get_instrument",
       "operationId": "getInstrument",
       "method": "GET",
@@ -109,7 +234,7 @@
       "operationId": "patchInstrument",
       "method": "PATCH",
       "pathTemplate": "/v1/files/{file}/instruments/{uuid}",
-      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — quote feeds, events and taxonomies are read-only, and there is no way to create an instrument. Its prices are set with pp_set_instrument_prices and its transactions through the account tools, never here.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
+      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — quote feeds, events and taxonomies are read-only; a new instrument is created with pp_create_instrument. Its prices are set with pp_set_instrument_prices and its transactions through the account tools, never here.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -469,6 +594,67 @@
       ]
     },
     {
+      "name": "pp_create_cash_account",
+      "operationId": "createCashAccount",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/cash-accounts",
+      "description": "Create a cash account and return it with its `uuid`. It holds money in one currency, which defaults to the file's base currency and cannot change later.\n\nThis is not idempotent: calling it twice creates two, so list first when a call may be a retry. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The display name. Required."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The ISO 4217 currency the account holds. Defaults to the file's base currency."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note. Optional."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        },
+        {
+          "arg": "currencyCode",
+          "where": "body",
+          "wire": "currencyCode"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        }
+      ]
+    },
+    {
       "name": "pp_get_cash_account",
       "operationId": "getCashAccount",
       "method": "GET",
@@ -757,6 +943,67 @@
           "arg": "file",
           "where": "path",
           "wire": "file"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_investment_account",
+      "operationId": "createInvestmentAccount",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/investment-accounts",
+      "description": "Create an investment account and return it with its `uuid`. It holds positions only; its buys and sells settle in the cash account named as `referenceCashAccount`, which is required — create that first with pp_create_cash_account if it does not exist.\n\nThis is not idempotent: calling it twice creates two, so list first when a call may be a retry. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The display name. Required."
+          },
+          "referenceCashAccount": {
+            "type": "string",
+            "description": "The `uuid` of the cash account its buys and sells settle in, from pp_list_cash_accounts. Required."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note. Optional."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        },
+        {
+          "arg": "referenceCashAccount",
+          "where": "body",
+          "wire": "referenceCashAccount"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
         }
       ]
     },

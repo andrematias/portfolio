@@ -91,6 +91,8 @@ public final class EntityJson
             json.addProperty("tickerSymbol", security.getTickerSymbol()); //$NON-NLS-1$
         if (security.getNote() != null)
             json.addProperty("note", security.getNote()); //$NON-NLS-1$
+        if (security.getFeed() != null)
+            json.addProperty("quoteFeed", security.getFeed()); //$NON-NLS-1$
 
         var attributes = attributesJson(client, security);
         if (attributes.size() > 0)

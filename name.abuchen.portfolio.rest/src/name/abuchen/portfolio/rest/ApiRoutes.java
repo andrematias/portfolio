@@ -14,6 +14,7 @@ import name.abuchen.portfolio.rest.internal.AccountsHandler;
 import name.abuchen.portfolio.rest.internal.ApiException;
 import name.abuchen.portfolio.rest.internal.DashboardChangeLog;
 import name.abuchen.portfolio.rest.internal.DashboardsHandler;
+import name.abuchen.portfolio.rest.internal.EntityChangeLog;
 import name.abuchen.portfolio.rest.internal.FileResolver;
 import name.abuchen.portfolio.rest.internal.FilesHandler;
 import name.abuchen.portfolio.rest.internal.HoldingsHandler;
@@ -64,7 +65,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the thirty-two tools cannot drift from the routes they
+        // back into it, so the thirty-five tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -85,6 +86,12 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/instruments", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, SecuritiesHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/instruments", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = SecuritiesHandler.create(file.getClient(), parseObject(req));
+                            EntityChangeLog.recordCreation(file.getLabel(), created.instrumentName());
+                            return Response.json(201, created.entity());
+                        }));
         // literal sub-collection: must precede the {uuid} route (Router is first-match)
         router.add("GET", "/v1/files/{file}/instruments/attribute-types", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, SecuritiesHandler.attributeTypes(client))));
@@ -118,6 +125,12 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/cash-accounts", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, AccountsHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/cash-accounts", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = AccountsHandler.create(file.getClient(), parseObject(req));
+                            EntityChangeLog.recordCreation(file.getLabel(), created.get("name").getAsString()); //$NON-NLS-1$
+                            return Response.json(201, created);
+                        }));
         router.add("GET", "/v1/files/{file}/cash-accounts/{uuid}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, AccountsHandler.get(client, req.pathParam("uuid"))))); //$NON-NLS-1$
         router.add("GET", "/v1/files/{file}/cash-accounts/{uuid}/transactions", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
@@ -140,6 +153,12 @@ public final class ApiRoutes
 
         router.add("GET", "/v1/files/{file}/investment-accounts", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, PortfoliosHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/investment-accounts", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = PortfoliosHandler.create(file.getClient(), parseObject(req));
+                            EntityChangeLog.recordCreation(file.getLabel(), created.get("name").getAsString()); //$NON-NLS-1$
+                            return Response.json(201, created);
+                        }));
         router.add("GET", "/v1/files/{file}/investment-accounts/{uuid}", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (client, req) -> Response.json(200, PortfoliosHandler.get(client, req.pathParam("uuid"))))); //$NON-NLS-1$
         router.add("GET", "/v1/files/{file}/investment-accounts/{uuid}/transactions", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

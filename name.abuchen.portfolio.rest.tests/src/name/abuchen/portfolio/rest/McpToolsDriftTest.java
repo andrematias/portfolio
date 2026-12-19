@@ -71,10 +71,10 @@ public class McpToolsDriftTest
 
     /** also asserts the document is reachable as a bundle entry, not just in the IDE */
     @Test
-    public void testTheThirtyTwoToolsAreServed()
+    public void testTheThirtyFiveToolsAreServed()
     {
-        assertThat(McpTools.all(), hasSize(32));
-        assertThat(McpTools.listPayload().size(), is(32));
+        assertThat(McpTools.all(), hasSize(35));
+        assertThat(McpTools.listPayload().size(), is(35));
     }
 
     @Test
@@ -169,7 +169,7 @@ public class McpToolsDriftTest
 
     /** no default file and no active file, on all but the first call */
     @Test
-    public void testFileIsRequiredOnThirtyOneOfThirtyTwo()
+    public void testFileIsRequiredOnThirtyFourOfThirtyFive()
     {
         var without = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -265,7 +265,7 @@ public class McpToolsDriftTest
         }
     }
 
-    /** exactly 12 writes, and they are the 12 the surface names */
+    /** exactly 15 writes, and they are the 15 the surface names */
     @Test
     public void testTheWriteToolsAreTheExpectedOnes()
     {
@@ -280,7 +280,8 @@ public class McpToolsDriftTest
                         "pp_delete_dashboard", "pp_create_cash_account_transaction",
                         "pp_create_investment_account_transaction", "pp_set_instrument_prices",
                         "pp_delete_cash_account_transaction", "pp_delete_investment_account_transaction",
-                        "pp_create_cash_transfer", "pp_create_investment_transfer", "pp_update_dashboard"))));
+                        "pp_create_cash_transfer", "pp_create_investment_transfer", "pp_update_dashboard",
+                        "pp_create_instrument", "pp_create_cash_account", "pp_create_investment_account"))));
     }
 
     @Test

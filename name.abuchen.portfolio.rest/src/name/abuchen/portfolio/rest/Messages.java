@@ -8,6 +8,7 @@ public class Messages extends NLS
     public static String MsgApiDashboardCreated;
     public static String MsgApiDashboardDeleted;
     public static String MsgApiDashboardUpdated;
+    public static String MsgApiEntityCreated;
     public static String MsgApiInstrumentChanged;
     public static String MsgApiInstrumentDeleted;
     public static String MsgApiInstrumentFieldChanged;

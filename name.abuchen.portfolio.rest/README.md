@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-two of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-five of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -130,6 +130,15 @@ identity and enablement.
 ```
 
 `isin`, `wkn`, `tickerSymbol` and `note` are omitted when not set.
+
+### `POST /v1/files/{file}/instruments`, `/cash-accounts` and `/investment-accounts`
+
+Create an instrument, a cash account or an investment account and answer `201` with it. An instrument
+needs only `name` and takes the fields of the patch below plus `quoteFeed`, the id of one of the
+application's quote feeds (`YAHOO`, `BINANCE`, …), which then fetches prices with `tickerSymbol`. A
+cash account takes `name`, `currencyCode` and `note`; an investment account takes `name`, `note` and
+the required `referenceCashAccount`. A currency defaults to the file's base currency. Creating is not
+idempotent, and each creation is noted in the Error Log view.
 
 ### `PATCH /v1/files/{file}/instruments/{uuid}`
 
