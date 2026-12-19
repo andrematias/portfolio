@@ -8,6 +8,7 @@ import org.junit.Test;
 import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.LimitPrice;
 import name.abuchen.portfolio.model.Security;
 
 @SuppressWarnings("nls")
@@ -51,8 +52,13 @@ public class InstrumentAttributesReadTest
         var client = new Client();
         var security = new SecurityBuilder().addTo(client);
 
-        // the built-in "logo" is an Image attribute on Security -> not exposed
-        security.getAttributes().put(typeById(client, "logo"), "base64data");
+        // a limit price is a compound attribute -> not exposed
+        var limit = new AttributeType("limit");
+        limit.setTarget(Security.class);
+        limit.setType(LimitPrice.class);
+        limit.setConverter(AttributeType.LimitPriceConverter.class);
+        client.getSettings().addAttributeType(limit);
+        security.getAttributes().put(limit, new LimitPrice(LimitPrice.RelationalOperator.GREATER_OR_EQUAL, 1L));
         // a value keyed by an id with no matching type definition -> orphaned
         var orphan = new AttributeType("gone");
         orphan.setTarget(Security.class);

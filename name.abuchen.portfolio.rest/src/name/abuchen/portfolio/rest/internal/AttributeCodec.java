@@ -2,8 +2,11 @@ package name.abuchen.portfolio.rest.internal;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.ByteBuffer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -11,6 +14,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 
 import name.abuchen.portfolio.model.AttributeFieldType;
+import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.money.Values;
 
 /**
@@ -36,7 +40,14 @@ public final class AttributeCodec
     }
 
     private static final Set<AttributeFieldType> SUPPORTED = EnumSet.complementOf(EnumSet
-                    .of(AttributeFieldType.LIMIT_PRICE, AttributeFieldType.BOOKMARK, AttributeFieldType.IMAGE));
+                    .of(AttributeFieldType.LIMIT_PRICE, AttributeFieldType.BOOKMARK));
+
+    /** the form the application stores a logo in */
+    private static final String PNG_DATA_URI = "data:image/png;base64,";
+    private static final byte[] PNG_SIGNATURE = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
+    /** twice the embedded logo size of the application, for high-resolution screens */
+    private static final int MAX_IMAGE_SIDE = 2 * AttributeType.ImageConverter.MAXIMUM_SIZE_EMBEDDED_IMAGE;
+    private static final int MAX_IMAGE_BYTES = 64 * 1024;
 
     private AttributeCodec()
     {
@@ -83,6 +94,7 @@ public final class AttributeCodec
             case QUOTE -> EntityJson.decimal((Long) stored, Values.Quote.precision());
             case SHARE -> EntityJson.decimal((Long) stored, Values.Share.precision());
             case PERCENT, PERCENTPLAIN -> EntityJson.decimal(((Number) stored).doubleValue());
+            case IMAGE -> new JsonPrimitive((String) stored);
             // unreachable: callers (read serialization) filter to isSupported types first
             default -> throw new IllegalStateException("not an API-encodable attribute type: " + type);
         };
@@ -100,6 +112,7 @@ public final class AttributeCodec
             case QUOTE -> scaledLong(value, Values.Quote.precision());
             case SHARE -> scaledLong(value, Values.Share.precision());
             case PERCENT, PERCENTPLAIN -> finiteDouble(value);
+            case IMAGE -> pngDataUri(value);
             default -> throw new InvalidValueException("not an API-writable attribute type: " + type);
         };
     }
@@ -109,6 +122,35 @@ public final class AttributeCodec
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString())
             return value.getAsString();
         throw new InvalidValueException("expected a string");
+    }
+
+    /** a PNG of at most 128 by 128 pixels as a base64 data URI, as the application embeds logos */
+    private static String pngDataUri(JsonElement value)
+    {
+        var text = requireString(value);
+        if (!text.startsWith(PNG_DATA_URI))
+            throw new InvalidValueException("expected a PNG data URI starting with " + PNG_DATA_URI);
+        byte[] bytes;
+        try
+        {
+            bytes = Base64.getDecoder().decode(text.substring(PNG_DATA_URI.length()));
+        }
+        catch (IllegalArgumentException e)
+        {
+            throw new InvalidValueException("invalid base64");
+        }
+        if (bytes.length > MAX_IMAGE_BYTES)
+            throw new InvalidValueException("image larger than " + MAX_IMAGE_BYTES + " bytes");
+        if (bytes.length < 24 || !Arrays.equals(Arrays.copyOf(bytes, PNG_SIGNATURE.length), PNG_SIGNATURE))
+            throw new InvalidValueException("not a PNG image");
+        // the IHDR chunk follows the signature: width and height as big-endian ints at 16 and 20
+        var header = ByteBuffer.wrap(bytes, 16, 8);
+        int width = header.getInt();
+        int height = header.getInt();
+        if (width < 1 || height < 1 || width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE)
+            throw new InvalidValueException("image must be at most " + MAX_IMAGE_SIDE + " by " + MAX_IMAGE_SIDE
+                            + " pixels");
+        return text;
     }
 
     private static Boolean requireBoolean(JsonElement value)

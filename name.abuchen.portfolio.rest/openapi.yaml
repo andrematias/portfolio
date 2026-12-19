@@ -790,8 +790,9 @@ paths:
         The user-defined and built-in attribute types that apply to an
         instrument. A client uses this to resolve an attribute id to its
         display name and value `type`. Compound types (`limit-price`,
-        `bookmark`, `image`) are listed with `supported: false`; the API
-        does not read or write them in v1.
+        `bookmark`) are listed with `supported: false`; the API does not
+        read or write them in v1. An `image`, such as the logo, is a PNG
+        data URI (`data:image/png;base64,…`) of at most 128 by 128 pixels.
       responses:
         "200":
           description: The applicable attribute definitions.
@@ -3291,8 +3292,10 @@ components:
             (ISO-8601), `amount`, `quote`, `shares`, `percent` (a fraction,
             e.g. 0.007 for 0.7%), `number` (an unscaled decimal; where the
             desktop reads such an attribute as a percentage — the expected
-            dividends column — 5 means 5%). Compound — `limit-price`,
-            `bookmark`, `image` — appear with `supported: false`.
+            dividends column — 5 means 5%), `image` (a PNG data URI of at
+            most 128 by 128 pixels and 64 KiB, as the logo is stored).
+            Compound — `limit-price`, `bookmark` — appear with
+            `supported: false`.
 
             **Open set:** new types may be added within v1, as the application
             gains them. Treat an unknown type as `supported: false`.

@@ -15,6 +15,8 @@ import com.google.gson.JsonParser;
 import name.abuchen.portfolio.junit.SecurityBuilder;
 import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
+import name.abuchen.portfolio.model.LimitPrice;
+import name.abuchen.portfolio.model.Security;
 
 @SuppressWarnings("nls")
 public class PatchInstrumentAttributesTest
@@ -80,8 +82,13 @@ public class PatchInstrumentAttributesTest
         var security = new SecurityBuilder().addTo(client);
         try
         {
-            // logo is an Image attribute -> unsupported
-            SecuritiesHandler.patch(client, security.getUUID(), json("{\"attributes\":{\"logo\":\"x\"}}"));
+            // a limit price is a compound attribute -> unsupported
+            var limit = new AttributeType("limit");
+            limit.setTarget(Security.class);
+            limit.setType(LimitPrice.class);
+            limit.setConverter(AttributeType.LimitPriceConverter.class);
+            client.getSettings().addAttributeType(limit);
+            SecuritiesHandler.patch(client, security.getUUID(), json("{\"attributes\":{\"limit\":\"x\"}}"));
             Assert.fail("expected ApiException");
         }
         catch (ApiException e)

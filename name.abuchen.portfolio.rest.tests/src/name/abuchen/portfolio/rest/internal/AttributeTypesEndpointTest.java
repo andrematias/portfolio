@@ -80,6 +80,6 @@ public class AttributeTypesEndpointTest
         assertThat(ids, hasItem("ter"));
         assertThat(ids, hasItem("logo"));
         assertThat(terType, is("percent"));
-        assertThat(logoSupported, is(false)); // image is discoverable but unsupported
+        assertThat(logoSupported, is(true));
     }
 }

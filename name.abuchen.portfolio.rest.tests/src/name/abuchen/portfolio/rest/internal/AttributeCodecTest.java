@@ -26,10 +26,10 @@ public class AttributeCodecTest
     }
 
     @Test
-    public void testSupportedExcludesCompound()
+    public void testSupportedExcludesLimitPriceAndBookmark()
     {
         assertThat(AttributeCodec.isSupported(AttributeFieldType.PERCENT), is(true));
-        assertThat(AttributeCodec.isSupported(AttributeFieldType.IMAGE), is(false));
+        assertThat(AttributeCodec.isSupported(AttributeFieldType.IMAGE), is(true));
         assertThat(AttributeCodec.isSupported(AttributeFieldType.BOOKMARK), is(false));
         assertThat(AttributeCodec.isSupported(AttributeFieldType.LIMIT_PRICE), is(false));
     }
@@ -194,6 +194,37 @@ public class AttributeCodecTest
         catch (AttributeCodec.InvalidValueException e)
         {
             // expected
+        }
+    }
+
+    /** a 2 by 3 pixel PNG header: signature, IHDR length and type, width and height */
+    private static String png(int width, int height)
+    {
+        var bytes = java.nio.ByteBuffer.allocate(33);
+        bytes.put(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R' });
+        bytes.putInt(width).putInt(height);
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(bytes.array());
+    }
+
+    @Test
+    public void testImageIsAPngDataUriOfAtMost128Pixels()
+    {
+        var logo = png(64, 64);
+        assertThat(AttributeCodec.decode(AttributeFieldType.IMAGE, new com.google.gson.JsonPrimitive(logo)), is(logo));
+        assertThat(AttributeCodec.encode(AttributeFieldType.IMAGE, logo).getAsString(), is(logo));
+
+        for (var wrong : new String[] { png(129, 10), "data:image/jpeg;base64,AAAA", "data:image/png;base64,%%",
+                        "data:image/png;base64,AAAA" })
+        {
+            try
+            {
+                AttributeCodec.decode(AttributeFieldType.IMAGE, new com.google.gson.JsonPrimitive(wrong));
+                org.junit.Assert.fail("expected rejection of " + wrong);
+            }
+            catch (AttributeCodec.InvalidValueException expected)
+            {
+                // rejected
+            }
         }
     }
 }
