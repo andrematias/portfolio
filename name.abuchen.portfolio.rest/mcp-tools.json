@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the thirty-nine tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the forty tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -569,6 +569,69 @@
           "arg": "prices",
           "where": "body",
           "wire": "prices"
+        }
+      ]
+    },
+    {
+      "name": "pp_get_fibonacci_levels",
+      "operationId": "getInstrumentFibonacciLevels",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/instruments/{uuid}/fibonacci",
+      "description": "Fibonacci retracement of one instrument's move between two dates, on its historical closing prices and in its own currency: the levels at 0, 23.6, 38.2, 50, 61.8, 78.6 and 100%, where 0% is the price at the end of the move and 100% the price at its start, the same lines the chart tool of the application draws. Each date takes the last price on or before it.\n\nThe answer also has the latest price, with `retracement`: how far it has come back from the end of the move toward its start, as a fraction (0.5 is the 50% level; below 0 it went past the end, above 1 past the start).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The instrument's `uuid`, from pp_list_instruments. Nothing else resolves: a name, ISIN, WKN or ticker symbol will not."
+          },
+          "from": {
+            "type": "string",
+            "description": "The start of the move, `YYYY-MM-DD`."
+          },
+          "to": {
+            "type": "string",
+            "description": "The end of the move, `YYYY-MM-DD`, after `from`."
+          }
+        },
+        "required": [
+          "file",
+          "uuid",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        },
+        {
+          "arg": "from",
+          "where": "query",
+          "wire": "from"
+        },
+        {
+          "arg": "to",
+          "where": "query",
+          "wire": "to"
         }
       ]
     },

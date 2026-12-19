@@ -639,6 +639,54 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/files/{file}/instruments/{uuid}/fibonacci:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+    get:
+      operationId: getInstrumentFibonacciLevels
+      tags: [Instruments]
+      summary: Fibonacci retracement of a move
+      description: |
+        The levels at 0, 23.6, 38.2, 50, 61.8, 78.6 and 100% of the move between
+        the last prices on or before `from` and `to`, in the instrument's
+        currency: 0% is the end of the move, 100% its start. `latest` carries the
+        latest price and how far it has retraced, as a fraction.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: The start of the move (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: The end of the move (YYYY-MM-DD), after `from`.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: The retracement levels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FibonacciLevels"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/instruments/{uuid}/prices:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -3020,6 +3068,43 @@ components:
               weight:
                 type: number
                 description: Greater than 0 and at most 1; defaults to 1.
+
+    FibonacciLevels:
+      type: object
+      required: [currencyCode, start, end, levels]
+      properties:
+        currencyCode:
+          type: string
+        start:
+          $ref: "#/components/schemas/HistoricalPrice"
+        end:
+          $ref: "#/components/schemas/HistoricalPrice"
+        levels:
+          type: array
+          items:
+            type: object
+            required: [ratio, value]
+            properties:
+              ratio:
+                type: number
+                description: 0 at the end of the move, 1 at its start.
+              value:
+                type: number
+        latest:
+          type: object
+          description: The latest price; absent when the instrument has none.
+          required: [date, value]
+          properties:
+            date:
+              type: string
+              format: date
+            value:
+              type: number
+            retracement:
+              type: number
+              description: |
+                (end − latest) / (end − start): 0.5 is the 50% level. Absent when
+                start and end are equal.
 
     HistoricalPrice:
       type: object

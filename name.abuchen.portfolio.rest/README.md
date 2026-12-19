@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-nine of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering forty of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -174,6 +174,12 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
 ```
 
 An instrument with a quote feed may overwrite these prices at its next quote update.
+
+### `GET /v1/files/{file}/instruments/{uuid}/fibonacci?from=…&to=…`
+
+The Fibonacci retracement of the move between the last prices on or before `from` and `to`: levels at
+0, 23.6, 38.2, 50, 61.8, 78.6 and 100% (0% is the end of the move, as in the chart tool), and the
+`latest` price with how far it has retraced.
 
 ### `DELETE /v1/files/{file}/instruments/{uuid}`
 

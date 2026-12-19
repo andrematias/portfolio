@@ -15,6 +15,7 @@ import name.abuchen.portfolio.rest.internal.ApiException;
 import name.abuchen.portfolio.rest.internal.DashboardChangeLog;
 import name.abuchen.portfolio.rest.internal.DashboardsHandler;
 import name.abuchen.portfolio.rest.internal.EntityChangeLog;
+import name.abuchen.portfolio.rest.internal.FibonacciHandler;
 import name.abuchen.portfolio.rest.internal.FileResolver;
 import name.abuchen.portfolio.rest.internal.FilesHandler;
 import name.abuchen.portfolio.rest.internal.HoldingsHandler;
@@ -68,7 +69,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the thirty-nine tools cannot drift from the routes they
+        // back into it, so the forty tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -129,6 +130,10 @@ public final class ApiRoutes
                                                                 "-" + result.removed(), "+" + result.set()))); //$NON-NLS-1$ //$NON-NLS-2$
                             return Response.json(200, result.entity());
                         }));
+        router.add("GET", "/v1/files/{file}/instruments/{uuid}/fibonacci", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, FibonacciHandler.levels(client, req.pathParam("uuid"), //$NON-NLS-1$
+                                        req.queryParam("from"), req.queryParam("to")))), //$NON-NLS-1$ //$NON-NLS-2$
+                        "from", "to"); //$NON-NLS-1$ //$NON-NLS-2$
         router.add("DELETE", "/v1/files/{file}/instruments/{uuid}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
                         (file, req) -> {
                             var name = SecuritiesHandler.delete(file.getClient(), req.pathParam("uuid")); //$NON-NLS-1$
