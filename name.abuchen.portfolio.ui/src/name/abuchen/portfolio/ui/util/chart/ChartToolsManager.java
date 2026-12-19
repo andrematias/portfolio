@@ -38,7 +38,8 @@ public class ChartToolsManager
     {
         NONE("", (ch, co) -> null, null, null), // //$NON-NLS-1$
         CROSSHAIR(Messages.LabelCrosshair, CrosshairTool::new, Images.CROSSHAIR_ON, Images.CROSSHAIR_OFF), //
-        MEASUREMENT(Messages.LabelMeasureDistance, MeasurementTool::new, Images.MEASUREMENT_ON, Images.MEASUREMENT_OFF); //
+        MEASUREMENT(Messages.LabelMeasureDistance, MeasurementTool::new, Images.MEASUREMENT_ON, Images.MEASUREMENT_OFF), //
+        FIBONACCI(Messages.LabelFibonacciRetracement, FibonacciTool::new, Images.FIBONACCI_ON, Images.FIBONACCI_OFF); //
 
         private String actionText;
         private BiFunction<TimelineChart, Color, ChartTool> createToolFactory;
@@ -166,7 +167,8 @@ public class ChartToolsManager
 
     private List<Pair<ChartTools, IAction>> createActions()
     {
-        return List.of(createAction(ChartTools.CROSSHAIR), createAction(ChartTools.MEASUREMENT));
+        return List.of(createAction(ChartTools.CROSSHAIR), createAction(ChartTools.MEASUREMENT),
+                        createAction(ChartTools.FIBONACCI));
     }
 
     private Pair<ChartTools, IAction> createAction(ChartTools tool)

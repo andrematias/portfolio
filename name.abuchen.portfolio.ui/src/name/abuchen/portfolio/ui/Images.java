@@ -59,6 +59,8 @@ public enum Images
     CLOCK("clock.png"), //$NON-NLS-1$
     MEASUREMENT_ON("measurement_on.png"), //$NON-NLS-1$
     MEASUREMENT_OFF("measurement_off.png"), //$NON-NLS-1$
+    FIBONACCI_ON("fibonacci_on.png"), //$NON-NLS-1$
+    FIBONACCI_OFF("fibonacci_off.png"), //$NON-NLS-1$
     CROSSHAIR_ON("crosshair_on.png"), //$NON-NLS-1$
     CROSSHAIR_OFF("crosshair_off.png"), //$NON-NLS-1$
 
