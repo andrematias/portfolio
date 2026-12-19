@@ -60,6 +60,7 @@ import name.abuchen.portfolio.ui.views.holdings.HoldingsPieChartView;
 import name.abuchen.portfolio.ui.views.payments.PaymentsView;
 import name.abuchen.portfolio.ui.views.settings.SettingsView;
 import name.abuchen.portfolio.ui.views.taxonomy.TaxonomyView;
+import name.abuchen.portfolio.ui.views.tax.BrazilianIncomeTaxView;
 import name.abuchen.portfolio.ui.views.trades.TradeDetailsView;
 import name.abuchen.portfolio.ui.wizards.datatransfer.taxonomy.MultiTaxonomyImportWizard;
 
@@ -503,6 +504,7 @@ public final class Navigation
         performance.add(new Item(Messages.LabelSecurities, SecuritiesPerformanceView.class));
         performance.add(new Item(Messages.LabelPayments, PaymentsView.class, true));
         performance.add(new Item(Messages.LabelTrades, TradeDetailsView.class));
+        performance.add(new Item(Messages.LabelBrazilianIncomeTax, BrazilianIncomeTaxView.class));
     }
 
     private void createTaxonomyDataSection(Client client)

@@ -99,6 +99,7 @@ public class Messages extends NLS
     public static String CmdNotNow;
     public static String CmdUpdate;
     public static String CmdUpdateSubscriptionStatus;
+    public static String ColumnAboveExemption;
     public static String ColumnAbsolutePerformance;
     public static String ColumnAbsolutePerformance_Description;
     public static String ColumnAbsolutePerformance_MenuLabel;
@@ -136,6 +137,7 @@ public class Messages extends NLS
     public static String ColumnCapitalGainsPercent;
     public static String ColumnCapitalGainsPercent_Description;
     public static String ColumnCapitalGainsPercent_Option;
+    public static String ColumnCarriedFromPreviousMonths;
     public static String ColumnCategoryKey;
     public static String ColumnChangeOnPrevious;
     public static String ColumnChangeOnPrevious_MenuLabel;
@@ -152,6 +154,7 @@ public class Messages extends NLS
     public static String ColumnCurrencyProvider;
     public static String ColumnCurrentQuote;
     public static String ColumnCurrentShares;
+    public static String ColumnDarfCode;
     public static String ColumnDataSeries;
     public static String ColumnDate;
     public static String ColumnDateFirstHistoricalQuote;
@@ -198,12 +201,14 @@ public class Messages extends NLS
     public static String ColumnDividendSum_MenuLabel;
     public static String ColumnDividendTotalRateOfReturn;
     public static String ColumnDividendTotalRateOfReturn_Description;
+    public static String ColumnDueDate;
     public static String ColumnEarnings;
     public static String ColumnEarnings_Description;
     public static String ColumnEndDate;
     public static String ColumnEntity;
     public static String ColumnEntryValue;
     public static String ColumnErrorMessages;
+    public static String ColumnEstimatedTax;
     public static String ColumnEventType;
     public static String ColumnExchangeRate;
     public static String ColumnExDate;
@@ -254,6 +259,8 @@ public class Messages extends NLS
     public static String ColumnLatestPrice;
     public static String ColumnLatestTrade;
     public static String ColumnLevels;
+    public static String ColumnLossCarriedForward;
+    public static String ColumnLossOffset;
     public static String ColumnMarketValue;
     public static String ColumnMarketValueBaseCurrency;
     public static String ColumnMaxDrawdown;
@@ -265,6 +272,7 @@ public class Messages extends NLS
     public static String ColumnMetricExpectedNumberOfQuotes;
     public static String ColumnMetricNumberOfMissingQuotes;
     public static String ColumnMonth;
+    public static String ColumnMonthlyExemption;
     public static String ColumnName;
     public static String ColumnNetValue;
     public static String ColumnNextDate;
@@ -272,6 +280,7 @@ public class Messages extends NLS
     public static String ColumnNumberOfTransactions;
     public static String ColumnOffsetAccount;
     public static String ColumnOffsetPortfolio;
+    public static String ColumnPayable;
     public static String ColumnPaymentDate;
     public static String ColumnPctOfTotal;
     public static String ColumnPctOfTotal_MenuLabel;
@@ -328,6 +337,7 @@ public class Messages extends NLS
     public static String ColumnReferenceAccount;
     public static String ColumnRetired;
     public static String ColumnReturn;
+    public static String ColumnSalesTotal;
     public static String ColumnSecurity;
     public static String ColumnSecurityExchange;
     public static String ColumnSecurityType;
@@ -345,6 +355,8 @@ public class Messages extends NLS
     public static String ColumnTargetCurrency;
     public static String ColumnTargetCurrencyToolTip;
     public static String ColumnTargetValue;
+    public static String ColumnTaxGroup;
+    public static String ColumnTaxableGain;
     public static String ColumnTaxes;
     public static String ColumnTaxes_Description;
     public static String ColumnTaxonomy;
@@ -372,6 +384,8 @@ public class Messages extends NLS
     public static String ColumnWeight;
     public static String ColumnWeight_Description;
     public static String ColumnWKN;
+    public static String ColumnWithheldTax;
+    public static String ColumnWithholdingDeducted;
     public static String ColumnYear;
     public static String ConfigurationDelete;
     public static String ConfigurationDeleteConfirm;
@@ -593,6 +607,10 @@ public class Messages extends NLS
     public static String LabelBenchmarks;
     public static String LabelBiggerSize;
     public static String LabelBlueGrayOrange;
+    public static String LabelBrazilianIncomeTax;
+    public static String LabelBrazilianIncomeTaxDayTrade;
+    public static String LabelBrazilianIncomeTaxMissingTaxonomy;
+    public static String LabelBrazilianIncomeTaxScope;
     public static String LabelCDIPercent;
     public static String LabelCDIPercentHint;
     public static String LabelCapitalGains;
