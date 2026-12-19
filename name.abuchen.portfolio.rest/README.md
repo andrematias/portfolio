@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-five of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-seven of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -145,11 +145,25 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
 Writable: `name` (non-empty), `isin`, `wkn`, `tickerSymbol`, `note` (string or `null`), and
 `currencyCode` (a known currency; **rejected while the instrument has transactions**, matching the
 UI's own rule), and `attributes` — a nested merge patch over the custom attributes keyed by
-attribute id (`null` clears one; see `openapi.yaml`). Everything else — prices, quote feeds,
-events — is read-only in v1.
+attribute id (`null` clears one; see `openapi.yaml`). Quote feeds and events are read-only;
+prices have their own resource, below.
 
 Any field that is unknown or not writable is a **422, never a silent no-op**: a typo must not look
 like success. All violations come back at once so you can fix them in one round-trip.
+
+### `GET|PATCH /v1/files/{file}/instruments/{uuid}/prices`
+
+`GET` lists the historical prices, oldest first: `{"items": [{"date": "2026-12-17", "value": 22.13252248}]}`,
+in the instrument's currency. `PATCH` is a merge keyed by date — a `value` sets that day's price, `null`
+removes it, dates not sent stay — and answers how many prices it `set` and `removed`:
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
+  -d '{"prices": [{"date": "2026-12-17", "value": 22.13252248}]}' \
+  http://127.0.0.1:5712/v1/files/main/instruments/8a1e…/prices
+```
+
+An instrument with a quote feed may overwrite these prices at its next quote update.
 
 ### `DELETE /v1/files/{file}/instruments/{uuid}`
 

@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the twenty-five tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the twenty-seven tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -109,7 +109,7 @@
       "operationId": "patchInstrument",
       "method": "PATCH",
       "pathTemplate": "/v1/files/{file}/instruments/{uuid}",
-      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — prices, quote feeds, events and taxonomies are read-only, and there is no way to create an instrument. Its transactions are recorded through the account tools, never here.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
+      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — quote feeds, events and taxonomies are read-only, and there is no way to create an instrument. Its prices are set with pp_set_instrument_prices and its transactions through the account tools, never here.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -282,6 +282,123 @@
           "arg": "uuid",
           "where": "path",
           "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_list_instrument_prices",
+      "operationId": "listInstrumentPrices",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/instruments/{uuid}/prices",
+      "description": "List the historical prices of one instrument, oldest first: one closing price per date, in the instrument's own currency. These are the prices the application values holdings with, whether they came from its quote feed or were set by hand. An instrument without any price is valued at zero.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The instrument's `uuid`, from pp_list_instruments. Nothing else resolves: a name, ISIN, WKN or ticker symbol will not."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_set_instrument_prices",
+      "operationId": "patchInstrumentPrices",
+      "method": "PATCH",
+      "pathTemplate": "/v1/files/{file}/instruments/{uuid}/prices",
+      "description": "Set or remove historical prices of one instrument, keyed by date. A price with a value sets that day's price, replacing what was there; a price with value null removes that day; every date you leave out is untouched. Values are in the instrument's own currency, with at most eight decimal places. The answer says how many prices were set and removed.\n\nUse this for an instrument the application cannot quote by itself, such as a bank deposit, a bond priced from an index, or anything with a manual price. An instrument that has a quote feed may overwrite these prices the next time the application updates its quotes.\n\nLike any write, this is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The instrument's `uuid`, from pp_list_instruments. Nothing else resolves: a name, ISIN, WKN or ticker symbol will not."
+          },
+          "prices": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "description": "The day, `YYYY-MM-DD`. Each date at most once per call."
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The closing price that day, greater than zero, in the instrument's currency; null removes the price of that day."
+                }
+              },
+              "required": [
+                "date",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The prices to set or remove. Required."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        },
+        {
+          "arg": "prices",
+          "where": "body",
+          "wire": "prices"
         }
       ]
     },

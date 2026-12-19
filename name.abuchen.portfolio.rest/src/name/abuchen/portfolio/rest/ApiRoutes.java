@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.rest;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.BiFunction;
 
 import com.google.gson.JsonObject;
@@ -22,6 +23,7 @@ import name.abuchen.portfolio.rest.internal.OpenApiHandler;
 import name.abuchen.portfolio.rest.internal.PairingHandler;
 import name.abuchen.portfolio.rest.internal.PerformanceHandler;
 import name.abuchen.portfolio.rest.internal.PortfoliosHandler;
+import name.abuchen.portfolio.rest.internal.PricesHandler;
 import name.abuchen.portfolio.rest.internal.Request;
 import name.abuchen.portfolio.rest.internal.Response;
 import name.abuchen.portfolio.rest.internal.Router;
@@ -62,7 +64,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the twenty-five tools cannot drift from the routes they
+        // back into it, so the twenty-seven tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -93,6 +95,18 @@ public final class ApiRoutes
                             var result = SecuritiesHandler.patch(file.getClient(), req.pathParam("uuid"), //$NON-NLS-1$
                                             parseObject(req));
                             InstrumentChangeLog.record(file.getLabel(), result.instrumentName(), result.changes());
+                            return Response.json(200, result.entity());
+                        }));
+        router.add("GET", "/v1/files/{file}/instruments/{uuid}/prices", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, PricesHandler.list(client, req.pathParam("uuid"))))); //$NON-NLS-1$
+        router.add("PATCH", "/v1/files/{file}/instruments/{uuid}/prices", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var result = PricesHandler.patch(file.getClient(), req.pathParam("uuid"), //$NON-NLS-1$
+                                            parseObject(req));
+                            if (result.set() + result.removed() > 0)
+                                InstrumentChangeLog.record(file.getLabel(), result.instrumentName(),
+                                                List.of(new InstrumentChangeLog.Change("prices", //$NON-NLS-1$
+                                                                "-" + result.removed(), "+" + result.set()))); //$NON-NLS-1$ //$NON-NLS-2$
                             return Response.json(200, result.entity());
                         }));
         router.add("DELETE", "/v1/files/{file}/instruments/{uuid}", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

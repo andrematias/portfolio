@@ -560,6 +560,96 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/files/{file}/instruments/{uuid}/prices:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - $ref: "#/components/parameters/Uuid"
+    get:
+      operationId: listInstrumentPrices
+      tags: [Instruments]
+      summary: List the historical prices of an instrument
+      description: One closing price per date, oldest first, in the instrument's currency.
+      responses:
+        "200":
+          description: The historical prices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HistoricalPrice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      operationId: patchInstrumentPrices
+      tags: [Instruments]
+      summary: Set or remove historical prices
+      description: |
+        A merge keyed by date: a `value` sets the price of that day, `null`
+        removes it, and every date not sent is left alone. All entries are
+        checked before any is applied. An instrument with a quote feed may
+        overwrite the prices at its next quote update. Like every write, the
+        change is not saved to disk.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HistoricalPricesPatch"
+            examples:
+              default:
+                value:
+                  prices:
+                    - date: "2026-12-17"
+                      value: 22.13252248
+                    - date: "2026-12-05"
+                      value: null
+      responses:
+        "200":
+          description: How many prices were set and removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [set, removed]
+                properties:
+                  set:
+                    type: integer
+                    description: Prices added or changed; a value equal to the stored one does not count.
+                  removed:
+                    type: integer
+                    description: Prices removed; a date without a price does not count.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/files/{file}/instruments/attribute-types:
     parameters:
       - $ref: "#/components/parameters/File"
@@ -2268,6 +2358,36 @@ components:
               - type: number
               - type: boolean
               - type: "null"
+
+    HistoricalPrice:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+          description: "`YYYY-MM-DD`."
+        value:
+          type: number
+          description: The closing price in the instrument's currency.
+
+    HistoricalPricesPatch:
+      type: object
+      additionalProperties: false
+      required: [prices]
+      properties:
+        prices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, value]
+            properties:
+              date:
+                type: string
+                description: "`YYYY-MM-DD`, at most once per request."
+              value:
+                type: [number, "null"]
+                description: Greater than zero, at most eight decimal places; `null` removes the price.
 
     AttributeDefinition:
       type: object
