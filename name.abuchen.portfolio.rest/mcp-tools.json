@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the twenty-one tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the twenty-five tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -109,7 +109,7 @@
       "operationId": "patchInstrument",
       "method": "PATCH",
       "pathTemplate": "/v1/files/{file}/instruments/{uuid}",
-      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — prices, transactions, quote feeds, events and taxonomies are read-only, and there is no way to create an instrument.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
+      "description": "Change an instrument's master data or its custom attributes. This is a merge, not a replacement: only the arguments you pass are touched, and passing null clears a field rather than setting it blank. Nothing else about an instrument is writable here — prices, quote feeds, events and taxonomies are read-only, and there is no way to create an instrument. Its transactions are recorded through the account tools, never here.\n\nCustom attributes are addressed by the opaque attribute `id` from pp_list_instrument_attribute_types, never by the display name, and each value has to match the type declared there. Mind the two numeric types: a `percent` value is a fraction, so 0.7% is `0.007`, while a `number` value is unscaled, so an attribute the application reads as a percentage takes `5` to mean 5%.\n\nWhile the user has a dialog open in the application, or is part-way through editing a cell, writes are refused until they finish. That is normal and temporary, not a request that went wrong.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -395,6 +395,159 @@
       ]
     },
     {
+      "name": "pp_list_cash_account_transactions",
+      "operationId": "listCashAccountTransactions",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/cash-accounts/{uuid}/transactions",
+      "description": "List every transaction of one cash account, oldest first: deposits, removals, interest, dividends, fees, taxes, and the cash side of buys, sells and transfers. Amounts are magnitudes and `type` gives the direction, so a balance is the deposits, interest, dividends, refunds, sells and inbound transfers minus the rest. A buy or sell names the investment account it belongs to. Use this to reconcile the account with another record before writing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The cash account's `uuid`, from pp_list_cash_accounts."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_cash_account_transaction",
+      "operationId": "createCashAccountTransaction",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/cash-accounts/{uuid}/transactions",
+      "description": "Record one transaction in a cash account: a deposit, removal, interest, interest charge, dividend, fee, fee refund, tax or tax refund. The amount is in the account's own currency. Buys and sells are not recorded here but with pp_create_investment_account_transaction, which books both the shares and the cash; transfers between accounts are not offered. A dividend needs the instrument that paid it, and an instrument must trade in the account's currency: no exchange rate is recorded.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The cash account's `uuid`, from pp_list_cash_accounts."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "removal",
+              "interest",
+              "interest-charge",
+              "dividends",
+              "fees",
+              "fees-refund",
+              "taxes",
+              "tax-refund"
+            ],
+            "description": "What happened to the money. Required."
+          },
+          "date": {
+            "type": "string",
+            "description": "The booking date, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day. Required."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "How much money moved, as a positive number in the account's currency with at most two decimal places; `type` gives the direction. Required."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "The `uuid` of the instrument the transaction concerns, from pp_list_instruments. Required for a dividend, not allowed on a deposit or a removal."
+          },
+          "shares": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "For a dividend, the number of shares it was paid on. Needs `instrument`."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note shown with the transaction. Optional."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        },
+        {
+          "arg": "type",
+          "where": "body",
+          "wire": "type"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "instrument",
+          "where": "body",
+          "wire": "instrument"
+        },
+        {
+          "arg": "shares",
+          "where": "body",
+          "wire": "shares"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        }
+      ]
+    },
+    {
       "name": "pp_list_investment_accounts",
       "operationId": "listInvestmentAccounts",
       "method": "GET",
@@ -467,6 +620,181 @@
           "arg": "uuid",
           "where": "path",
           "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_list_investment_account_transactions",
+      "operationId": "listInvestmentAccountTransactions",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/investment-accounts/{uuid}/transactions",
+      "description": "List every transaction of one investment account, oldest first: buys, sells, transfers and deliveries, each with its instrument, shares, amount, fees and taxes. A buy or sell names the cash account that paid or received the money. Use this to reconcile the positions with another record before writing; pp_list_holdings gives the resulting position on a date.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The investment account's `uuid`, from pp_list_investment_accounts."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_investment_account_transaction",
+      "operationId": "createInvestmentAccountTransaction",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/investment-accounts/{uuid}/transactions",
+      "description": "Record a buy or a sell of an instrument in an investment account. The application books both sides: the shares in the investment account and the money in a cash account, which defaults to the investment account's `referenceCashAccount`. `amount` is the cash that changed hands: on a buy it includes the fees and taxes, on a sell they have already been taken out of it. The instrument must trade in the cash account's currency: no exchange rate is recorded.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "The investment account's `uuid`, from pp_list_investment_accounts."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "description": "Whether shares were bought or sold. Required."
+          },
+          "date": {
+            "type": "string",
+            "description": "The booking date, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day. Required."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "The instrument's `uuid`, from pp_list_instruments. Required."
+          },
+          "shares": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "How many shares, as a positive number with at most eight decimal places. Required."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The cash paid on a buy, fees and taxes included, or received on a sell, fees and taxes deducted; positive, in the cash account's currency. Required."
+          },
+          "fees": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Fees included in `amount`. Optional."
+          },
+          "taxes": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Taxes included in `amount`. Optional."
+          },
+          "cashAccount": {
+            "type": "string",
+            "description": "The `uuid` of the cash account on the other side, from pp_list_cash_accounts. Omit it to use the investment account's `referenceCashAccount`."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note shown with the transaction. Optional."
+          }
+        },
+        "required": [
+          "file",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "uuid",
+          "where": "path",
+          "wire": "uuid"
+        },
+        {
+          "arg": "type",
+          "where": "body",
+          "wire": "type"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "instrument",
+          "where": "body",
+          "wire": "instrument"
+        },
+        {
+          "arg": "shares",
+          "where": "body",
+          "wire": "shares"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "fees",
+          "where": "body",
+          "wire": "fees"
+        },
+        {
+          "arg": "taxes",
+          "where": "body",
+          "wire": "taxes"
+        },
+        {
+          "arg": "cashAccount",
+          "where": "body",
+          "wire": "cashAccount"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
         }
       ]
     },

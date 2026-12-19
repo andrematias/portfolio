@@ -55,7 +55,7 @@ public class OpenApiSpecDriftTest
      * Routes on this server that are not REST operations and are deliberately
      * not described here. {@code POST /mcp} speaks JSON-RPC, not REST: it sits
      * outside {@code /v1} on purpose, because MCP negotiates its own version,
-     * and describing one JSON-RPC endpoint as twenty-one operations would make
+     * and describing one JSON-RPC endpoint as twenty-five operations would make
      * this document claim a contract it does not define. The specification's
      * prose points at it instead.
      */
@@ -77,7 +77,8 @@ public class OpenApiSpecDriftTest
                     "PairingRequestStatus.status", "TradesResponse.costMethod", "TradesResponse.taxesAndFees",
                     "TradesResponse.grouping", "TradesResponse.status", "Performance.costMethod",
                     "InstrumentPerformanceContext.costMethod", "InstrumentPerformanceContext.taxesAndFees",
-                    "InstrumentPerformanceContext.metrics");
+                    "InstrumentPerformanceContext.metrics", "CashAccountTransaction.type",
+                    "InvestmentAccountTransaction.type");
 
     private IEclipsePreferences node;
 

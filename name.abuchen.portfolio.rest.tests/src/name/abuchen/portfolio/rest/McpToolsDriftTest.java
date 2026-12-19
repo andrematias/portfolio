@@ -71,10 +71,10 @@ public class McpToolsDriftTest
 
     /** also asserts the document is reachable as a bundle entry, not just in the IDE */
     @Test
-    public void testTheTwentyOneToolsAreServed()
+    public void testTheTwentyFiveToolsAreServed()
     {
-        assertThat(McpTools.all(), hasSize(21));
-        assertThat(McpTools.listPayload().size(), is(21));
+        assertThat(McpTools.all(), hasSize(25));
+        assertThat(McpTools.listPayload().size(), is(25));
     }
 
     @Test
@@ -169,7 +169,7 @@ public class McpToolsDriftTest
 
     /** no default file and no active file, on all but the first call */
     @Test
-    public void testFileIsRequiredOnTwentyOfTwentyOne()
+    public void testFileIsRequiredOnTwentyFourOfTwentyFive()
     {
         var without = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -265,9 +265,9 @@ public class McpToolsDriftTest
         }
     }
 
-    /** exactly four writes, and they are the four the surface names */
+    /** exactly six writes, and they are the six the surface names */
     @Test
-    public void testTheWriteToolsAreTheFourExpectedOnes()
+    public void testTheWriteToolsAreTheSixExpectedOnes()
     {
         var writes = new TreeSet<String>();
         for (McpTool tool : McpTools.all())
@@ -277,7 +277,8 @@ public class McpToolsDriftTest
         }
 
         assertThat(writes, is(new TreeSet<>(Set.of("pp_update_instrument", "pp_delete_instrument", "pp_create_dashboard",
-                        "pp_delete_dashboard"))));
+                        "pp_delete_dashboard", "pp_create_cash_account_transaction",
+                        "pp_create_investment_account_transaction"))));
     }
 
     @Test

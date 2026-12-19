@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-one of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-five of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -168,6 +168,50 @@ on a client's behalf. Watchlist and taxonomy membership do not block the delete.
 ```json
 {"uuid": "d9f0…", "name": "Broker", "referenceCashAccount": "c4b2…", "note": "…"}
 ```
+
+### `GET|POST /v1/files/{file}/cash-accounts/{uuid}/transactions`
+
+`GET` lists every transaction of the cash account, oldest first. Amounts are magnitudes; `type` gives
+the direction. A buy or sell names its `investmentAccount`.
+
+```json
+{"items": [{"uuid": "7e1c…", "date": "2026-12-19T00:00:00", "type": "deposit",
+  "amount": {"value": 500, "currency": "BRL"}, "note": "Monthly contribution"}]}
+```
+
+`POST` records one transaction and answers `201` with it:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -d '{"type": "deposit", "date": "2026-12-19", "amount": 500}' \
+  http://127.0.0.1:5712/v1/files/main/cash-accounts/c4b2…/transactions
+```
+
+`type` is one of `deposit`, `removal`, `interest`, `interest-charge`, `dividends`, `fees`,
+`fees-refund`, `taxes`, `tax-refund`; `amount` is in the account's currency. `instrument` (a `uuid`)
+is required for `dividends` and refused on `deposit` and `removal`; `shares` and `note` are optional.
+Buys and sells go through the investment account, which books both sides. Transfers are not offered.
+
+### `GET|POST /v1/files/{file}/investment-accounts/{uuid}/transactions`
+
+`GET` lists buys, sells, transfers and deliveries; a buy or sell names its `cashAccount`. `POST`
+records a buy or a sell:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -d '{"type": "sell", "date": "2026-12-16", "instrument": "07d0…", "shares": 131.84044861, "amount": 2915}' \
+  http://127.0.0.1:5712/v1/files/main/investment-accounts/d9f0…/transactions
+```
+
+`amount` is the cash that changed hands: fees and taxes included on a buy, deducted on a sell.
+`fees` and `taxes` say how much of it they were. The cash side goes to `cashAccount`, or to the
+`referenceCashAccount` when omitted.
+
+Both writes are checked as a whole before anything is recorded, and every violation comes back in one
+`422`. An instrument in another currency than the cash account is `currency-mismatch`: no exchange
+rate is recorded through the API. **Neither write is idempotent** — the same body twice records two
+transactions, so a client syncing from another system lists first and records only what is missing.
+Each write is noted in the Error Log view.
 
 ### `GET /v1/files/{file}/dashboards[/{uuid}]`
 

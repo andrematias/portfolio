@@ -16,12 +16,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import name.abuchen.portfolio.model.Account;
+import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.AttributeFieldType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
 import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Portfolio;
+import name.abuchen.portfolio.model.PortfolioTransaction;
 import name.abuchen.portfolio.model.Security;
+import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.money.Money;
 import name.abuchen.portfolio.money.Values;
 import name.abuchen.portfolio.rest.FileAccessRegistry.FileAccess;
@@ -140,6 +144,53 @@ public final class EntityJson
         json.addProperty("currencyCode", account.getCurrencyCode()); //$NON-NLS-1$
         if (account.getNote() != null)
             json.addProperty("note", account.getNote()); //$NON-NLS-1$
+        return json;
+    }
+
+    @SuppressWarnings("nls")
+    public static JsonObject toJson(AccountTransaction transaction)
+    {
+        var json = transactionJson(transaction, transaction.getType());
+        if (transaction.getCrossEntry() instanceof BuySellEntry entry)
+            json.add("investmentAccount", reference(entry.getPortfolio()));
+        return json;
+    }
+
+    @SuppressWarnings("nls")
+    public static JsonObject toJson(PortfolioTransaction transaction)
+    {
+        var json = transactionJson(transaction, transaction.getType());
+        if (transaction.getCrossEntry() instanceof BuySellEntry entry)
+        {
+            var account = new JsonObject();
+            account.addProperty("uuid", entry.getAccount().getUUID());
+            account.addProperty("name", entry.getAccount().getName());
+            json.add("cashAccount", account);
+        }
+        return json;
+    }
+
+    /** the fields every transaction has; amounts are magnitudes, the type carries the sign */
+    @SuppressWarnings("nls")
+    private static JsonObject transactionJson(Transaction transaction, Enum<?> type)
+    {
+        var json = new JsonObject();
+        json.addProperty("uuid", transaction.getUUID());
+        json.addProperty("date", DATE_TIME.format(transaction.getDateTime()));
+        json.addProperty("type", TransactionsHandler.kebab(type));
+        json.add("amount", toJson(transaction.getMonetaryAmount()));
+        if (transaction.getSecurity() != null)
+            json.add("instrument", reference(transaction.getSecurity()));
+        if (transaction.getShares() != 0)
+            json.add("shares", decimal(transaction.getShares(), Values.Share.precision()));
+        var fees = transaction.getUnitSum(Transaction.Unit.Type.FEE);
+        if (!fees.isZero())
+            json.add("fees", toJson(fees));
+        var taxes = transaction.getUnitSum(Transaction.Unit.Type.TAX);
+        if (!taxes.isZero())
+            json.add("taxes", toJson(taxes));
+        if (transaction.getNote() != null && !transaction.getNote().isBlank())
+            json.addProperty("note", transaction.getNote());
         return json;
     }
 
