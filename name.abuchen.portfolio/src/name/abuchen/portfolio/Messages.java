@@ -216,6 +216,7 @@ public class Messages extends NLS
     public static String LabelStatementOfAssets;
     public static String LabelSuffixEntryCorrected;
     public static String LabelSum;
+    public static String LabelTesouroDireto;
     public static String LabelTradeCalendarASX;
     public static String LabelTradeCalendarBIST;
     public static String LabelTradeCalendarDefault;
@@ -279,6 +280,7 @@ public class Messages extends NLS
     public static String MsgErrorDownloadBCBCDI;
     public static String MsgErrorDownloadECBStatisticalDataWarehouse;
     public static String MsgErrorDownloadEurostatHICP;
+    public static String MsgErrorDownloadTesouroDireto;
     public static String MsgErrorDownloadYahoo;
     public static String MsgErrorDuplicateISIN;
     public static String MsgErrorDuplicateName;
@@ -341,6 +343,7 @@ public class Messages extends NLS
     public static String MsgPasswordMissing;
     public static String MsgRateLimitExceeded;
     public static String MsgReadingFile;
+    public static String MsgTesouroDiretoUnknownTitle;
     public static String MsgUnexpectedHeader;
     public static String MsgUnexpectedValue;
     public static String MsgUnsupportedVersionClientFiled;

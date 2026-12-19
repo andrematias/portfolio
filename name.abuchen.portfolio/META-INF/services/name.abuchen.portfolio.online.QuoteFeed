@@ -24,3 +24,4 @@ name.abuchen.portfolio.online.impl.YahooFinanceAdjustedCloseQuoteFeed
 name.abuchen.portfolio.online.impl.HTMLTableQuoteFeed
 name.abuchen.portfolio.online.impl.GenericJSONQuoteFeed
 name.abuchen.portfolio.online.impl.BCBCDIQuoteFeed
+name.abuchen.portfolio.online.impl.TesouroDiretoQuoteFeed

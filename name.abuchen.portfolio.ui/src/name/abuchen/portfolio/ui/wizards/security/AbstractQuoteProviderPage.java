@@ -58,6 +58,7 @@ import name.abuchen.portfolio.online.impl.PortfolioPerformanceFeed;
 import name.abuchen.portfolio.online.impl.PortfolioReportQuoteFeed;
 import name.abuchen.portfolio.online.impl.QuandlQuoteFeed;
 import name.abuchen.portfolio.online.impl.SiftingQuoteFeed;
+import name.abuchen.portfolio.online.impl.TesouroDiretoQuoteFeed;
 import name.abuchen.portfolio.online.impl.TwelveDataQuoteFeed;
 import name.abuchen.portfolio.ui.Images;
 import name.abuchen.portfolio.ui.Messages;
@@ -369,7 +370,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
                         || feed.getId().equals(EurostatHICPQuoteFeed.ID) //
                         || feed.getId().equals(LeewayQuoteFeed.ID) //
                         || feed.getId().equals(TwelveDataQuoteFeed.ID) //
-                        || feed.getId().equals(ECBDataPortalQuoteFeed.ID)))
+                        || feed.getId().equals(ECBDataPortalQuoteFeed.ID) //
+                        || feed.getId().equals(TesouroDiretoQuoteFeed.ID)))
         {
             if (hasTickerOverrideOption() && !isTickerOverrideEnabled())
             {
@@ -518,7 +520,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
                                         || feed.getId().equals(EurostatHICPQuoteFeed.ID) //
                                         || feed.getId().equals(ECBDataPortalQuoteFeed.ID) //
                                         || feed.getId().equals(LeewayQuoteFeed.ID) //
-                                        || feed.getId().equals(TwelveDataQuoteFeed.ID));
+                                        || feed.getId().equals(TwelveDataQuoteFeed.ID) //
+                                        || feed.getId().equals(TesouroDiretoQuoteFeed.ID));
 
         boolean feedURL = feed != null && feed.getId() != null && //
                         (feed.getId().equals(HTMLTableQuoteFeed.ID) //
@@ -932,7 +935,8 @@ public abstract class AbstractQuoteProviderPage extends AbstractPage
                                         || feed.getId().equals(LeewayQuoteFeed.ID) //
                                         || feed.getId().equals(TwelveDataQuoteFeed.ID) //
                                         || feed.getId().equals(EurostatHICPQuoteFeed.ID) //
-                                        || feed.getId().equals(ECBDataPortalQuoteFeed.ID)))
+                                        || feed.getId().equals(ECBDataPortalQuoteFeed.ID) //
+                                        || feed.getId().equals(TesouroDiretoQuoteFeed.ID)))
         {
             updateExchangesDropdown(feed);
         }
