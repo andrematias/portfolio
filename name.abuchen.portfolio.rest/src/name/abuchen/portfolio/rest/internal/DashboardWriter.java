@@ -218,9 +218,10 @@ import name.abuchen.portfolio.snapshot.ReportingPeriod;
             case "rate":
                 return isFiniteDouble(value) ? null : "must be a decimal number";
             case "data-series":
-                for (String uuid : values)
+                for (String item : values)
                 {
-                    var series = dataSeries.get(uuid);
+                    // a chart stores each series as uuid;color;line style;... after the uuid
+                    var series = dataSeries.get(item.split(";", 2)[0]);
                     if (series == null)
                         return "is not a data series of this file";
                     if (series.derived() && !setting.multiple())

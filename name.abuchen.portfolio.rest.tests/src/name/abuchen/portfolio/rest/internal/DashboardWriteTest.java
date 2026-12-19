@@ -159,4 +159,16 @@ public class DashboardWriteTest
             assertThat(e.getStatus(), is(404));
         }
     }
+
+    @Test
+    public void testSeriesMayCarryTheirChartStyle()
+    {
+        var client = new Client();
+
+        DashboardsHandler.create(client, CATALOG, json("""
+                        {'name':'Styled','columns':[{'widgets':[{'type':'TOP','configuration':
+                            {'DATA_SERIES':'Client-totals;#000000;SOLID;false;2;true;#000000,Derived-1;#fe84ba;SOLID'}}]}]}"""));
+
+        assertThat(client.getDashboards().count(), is(1L));
+    }
 }
