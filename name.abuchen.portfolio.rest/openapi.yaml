@@ -801,8 +801,8 @@ paths:
         Records a deposit, removal, interest, interest charge, dividend, fee, fee
         refund, tax or tax refund, in the currency of the cash account. Buys and
         sells are recorded through the investment account, which books both sides;
-        transfers are not offered. An `instrument` in another currency than the
-        account is rejected (`currency-mismatch`): no exchange rate is recorded.
+        transfers have their own collection. A dividend from an instrument in
+        another currency needs `exchangeRate` (`currency-mismatch` without it).
         Like every write, the change is not saved to disk. **Not idempotent:**
         sending the same body twice records the transaction twice — list the
         account's transactions first when a retry may repeat one.
@@ -994,8 +994,9 @@ paths:
         Records a buy or a sell, with its cash side in `cashAccount` or, when that
         is omitted, in the investment account's `referenceCashAccount`. `amount`
         is the cash that changed hands: on a buy it includes `fees` and `taxes`, on
-        a sell they have already been deducted from it. The instrument must trade
-        in the currency of the cash account (`currency-mismatch` otherwise).
+        a sell they have already been deducted from it. An instrument in another
+        currency than the cash account needs `exchangeRate` (`currency-mismatch`
+        without it). A delivery moves shares without cash.
         Like every write, the change is not saved to disk. **Not idempotent:**
         sending the same body twice records the transaction twice — list the
         account's transactions first when a retry may repeat one.
@@ -1068,6 +1069,121 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/cash-transfers:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    post:
+      operationId: createCashTransfer
+      tags: [Cash accounts]
+      summary: Transfer money between two cash accounts
+      description: |
+        Records the transfer-out in `from` and the transfer-in in `to`. Between
+        currencies, `targetAmount` is what arrived; the rate follows from the two
+        amounts. Deleting either leg later removes both.
+        Like every write, the change is not saved to disk. **Not idempotent:**
+        the same body twice records two transfers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashTransferCreate"
+            examples:
+              default:
+                value:
+                  from: c4b2a1e0-3f6d-4a2e-8b1c-5d7f9a0e2c46
+                  to: 22dbbdf0-2a0c-4fe7-8a2f-fe695f50c666
+                  date: "2026-12-19"
+                  amount: 570
+                  targetAmount: 100
+      responses:
+        "201":
+          description: Both legs as recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, target]
+                properties:
+                  source:
+                    $ref: "#/components/schemas/CashAccountTransaction"
+                  target:
+                    $ref: "#/components/schemas/CashAccountTransaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/investment-transfers:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    post:
+      operationId: createInvestmentTransfer
+      tags: [Investment accounts]
+      summary: Transfer shares between two investment accounts
+      description: |
+        Records the transfer-out in `from` and the transfer-in in `to`; no cash
+        moves. `amount` is the value of the shares in the instrument's currency.
+        Deleting either leg later removes both.
+        Like every write, the change is not saved to disk. **Not idempotent:**
+        the same body twice records two transfers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvestmentTransferCreate"
+            examples:
+              default:
+                value:
+                  from: d9f0a2e4-1c6b-4e8a-9b2c-3d5f7a1e0c48
+                  to: 7a078c68-7cbd-49e7-bd97-64a77208a49e
+                  date: "2026-12-19"
+                  instrument: 07d0d467-cf1c-4f32-a5cd-c27e6095ac0d
+                  shares: 10
+                  amount: 221.33
+      responses:
+        "201":
+          description: Both legs as recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, target]
+                properties:
+                  source:
+                    $ref: "#/components/schemas/InvestmentAccountTransaction"
+                  target:
+                    $ref: "#/components/schemas/InvestmentAccountTransaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
         "423":
           $ref: "#/components/responses/Locked"
         "500":
@@ -2568,6 +2684,23 @@ components:
           $ref: "#/components/schemas/MonetaryValue"
         investmentAccount:
           $ref: "#/components/schemas/InvestmentAccountReference"
+        counterCashAccount:
+          type: object
+          description: The other account of a transfer.
+          required: [uuid, name]
+          properties:
+            uuid:
+              type: string
+            name:
+              type: string
+        grossValue:
+          $ref: "#/components/schemas/MonetaryValue"
+        exchangeRate:
+          type: number
+          description: |
+            Units of the transaction's currency per unit of the currency of
+            `grossValue`, the value in the other currency. Both are present only
+            on a converted transaction.
         note:
           type: string
           description: Omitted when not set.
@@ -2606,6 +2739,16 @@ components:
               type: string
             name:
               type: string
+        counterInvestmentAccount:
+          $ref: "#/components/schemas/InvestmentAccountReference"
+        grossValue:
+          $ref: "#/components/schemas/MonetaryValue"
+        exchangeRate:
+          type: number
+          description: |
+            Units of the transaction's currency per unit of the currency of
+            `grossValue`, the value in the other currency. Both are present only
+            on a converted transaction.
         note:
           type: string
           description: Omitted when not set.
@@ -2634,6 +2777,12 @@ components:
         shares:
           type: number
           description: Shares the dividend was paid on. Needs `instrument`.
+        exchangeRate:
+          type: number
+          description: |
+            For a dividend from an instrument in another currency: units of the
+            account's currency per unit of the instrument's. Required then, refused
+            otherwise.
         note:
           type: string
 
@@ -2644,7 +2793,9 @@ components:
       properties:
         type:
           type: string
-          description: "`buy` or `sell`."
+          description: |
+            `buy` or `sell` against cash, or `delivery-inbound` or
+            `delivery-outbound` for shares that come in or go out without cash.
         date:
           type: string
           description: "`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day."
@@ -2658,7 +2809,8 @@ components:
           type: number
           description: |
             The cash paid on a buy (fees and taxes included) or received on a sell
-            (fees and taxes deducted). Greater than zero.
+            (fees and taxes deducted); for a delivery, the value of the shares in the
+            instrument's currency. Greater than zero.
         fees:
           type: number
           description: Fees within `amount`. Not negative.
@@ -2669,7 +2821,64 @@ components:
           type: string
           description: |
             The `uuid` of the cash account on the other side. Defaults to the
-            investment account's `referenceCashAccount`.
+            investment account's `referenceCashAccount`. Not allowed on a delivery.
+        exchangeRate:
+          type: number
+          description: |
+            When the instrument trades in another currency than the cash account:
+            units of the account's currency per unit of the instrument's. Required
+            then, refused otherwise and on a delivery.
+        note:
+          type: string
+
+    CashTransferCreate:
+      type: object
+      additionalProperties: false
+      required: [from, to, date, amount]
+      properties:
+        from:
+          type: string
+          description: The `uuid` of the cash account the money leaves.
+        to:
+          type: string
+          description: The `uuid` of the cash account the money arrives in.
+        date:
+          type: string
+          description: "`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day."
+        amount:
+          type: number
+          description: What left `from`, in its currency. Greater than zero.
+        targetAmount:
+          type: number
+          description: |
+            What arrived in `to`, in its currency. Required when the accounts hold
+            different currencies, refused when they hold the same.
+        note:
+          type: string
+
+    InvestmentTransferCreate:
+      type: object
+      additionalProperties: false
+      required: [from, to, date, instrument, shares, amount]
+      properties:
+        from:
+          type: string
+          description: The `uuid` of the investment account the shares leave.
+        to:
+          type: string
+          description: The `uuid` of the investment account the shares arrive in.
+        date:
+          type: string
+          description: "`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day."
+        instrument:
+          type: string
+          description: The instrument's `uuid`.
+        shares:
+          type: number
+          description: Greater than zero, at most eight decimal places.
+        amount:
+          type: number
+          description: The value of the shares, in the instrument's currency.
         note:
           type: string
 

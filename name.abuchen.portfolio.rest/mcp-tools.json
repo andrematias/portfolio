@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the twenty-nine tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the thirty-one tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -559,7 +559,7 @@
       "operationId": "createCashAccountTransaction",
       "method": "POST",
       "pathTemplate": "/v1/files/{file}/cash-accounts/{uuid}/transactions",
-      "description": "Record one transaction in a cash account: a deposit, removal, interest, interest charge, dividend, fee, fee refund, tax or tax refund. The amount is in the account's own currency. Buys and sells are not recorded here but with pp_create_investment_account_transaction, which books both the shares and the cash; transfers between accounts are not offered. A dividend needs the instrument that paid it, and an instrument must trade in the account's currency: no exchange rate is recorded.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "description": "Record one transaction in a cash account: a deposit, removal, interest, interest charge, dividend, fee, fee refund, tax or tax refund. The amount is in the account's own currency. Buys and sells are not recorded here but with pp_create_investment_account_transaction, which books both the shares and the cash; transfers between accounts are recorded with pp_create_cash_transfer. A dividend needs the instrument that paid it; a dividend from an instrument in another currency also needs `exchangeRate`.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -603,6 +603,11 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "description": "For a dividend, the number of shares it was paid on. Needs `instrument`."
+          },
+          "exchangeRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "For a dividend from an instrument in another currency than the account: how many units of the account's currency one unit of the instrument's currency was worth. Required in that case and refused otherwise."
           },
           "note": {
             "type": "string",
@@ -656,6 +661,11 @@
           "arg": "shares",
           "where": "body",
           "wire": "shares"
+        },
+        {
+          "arg": "exchangeRate",
+          "where": "body",
+          "wire": "exchangeRate"
         },
         {
           "arg": "note",
@@ -841,7 +851,7 @@
       "operationId": "createInvestmentAccountTransaction",
       "method": "POST",
       "pathTemplate": "/v1/files/{file}/investment-accounts/{uuid}/transactions",
-      "description": "Record a buy or a sell of an instrument in an investment account. The application books both sides: the shares in the investment account and the money in a cash account, which defaults to the investment account's `referenceCashAccount`. `amount` is the cash that changed hands: on a buy it includes the fees and taxes, on a sell they have already been taken out of it. The instrument must trade in the cash account's currency: no exchange rate is recorded.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "description": "Record a buy, a sell or a delivery of an instrument in an investment account. A buy or a sell books both sides: the shares in the investment account and the money in a cash account, which defaults to the investment account's `referenceCashAccount`. `amount` is the cash that changed hands: on a buy it includes the fees and taxes, on a sell they have already been taken out of it. When the instrument trades in another currency than the cash account, give `exchangeRate`. A delivery moves shares in or out without any cash, such as a gift, an inheritance or shares brought in from elsewhere; its `amount` is their value in the instrument's currency. To move shares between two investment accounts use pp_create_investment_transfer.\n\nThis is not idempotent: calling it twice records the transaction twice. When a call may be a retry, or when you sync from another system, list the account's transactions first and record only what is missing. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -857,9 +867,11 @@
             "type": "string",
             "enum": [
               "buy",
-              "sell"
+              "sell",
+              "delivery-inbound",
+              "delivery-outbound"
             ],
-            "description": "Whether shares were bought or sold. Required."
+            "description": "What happened: a buy or a sell against cash, or shares delivered in or out without cash. Required."
           },
           "date": {
             "type": "string",
@@ -877,7 +889,7 @@
           "amount": {
             "type": "number",
             "exclusiveMinimum": 0,
-            "description": "The cash paid on a buy, fees and taxes included, or received on a sell, fees and taxes deducted; positive, in the cash account's currency. Required."
+            "description": "The cash paid on a buy, fees and taxes included, or received on a sell, fees and taxes deducted; positive, in the cash account's currency. For a delivery, the value of the shares in the instrument's currency. Required."
           },
           "fees": {
             "type": "number",
@@ -891,7 +903,12 @@
           },
           "cashAccount": {
             "type": "string",
-            "description": "The `uuid` of the cash account on the other side, from pp_list_cash_accounts. Omit it to use the investment account's `referenceCashAccount`."
+            "description": "The `uuid` of the cash account on the other side, from pp_list_cash_accounts. Omit it to use the investment account's `referenceCashAccount`. Not allowed on a delivery."
+          },
+          "exchangeRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "When the instrument trades in another currency than the cash account: how many units of the cash account's currency one unit of the instrument's currency was worth, e.g. 5.70 for a US dollar instrument bought from a Brazilian real account. Required in that case and refused otherwise."
           },
           "note": {
             "type": "string",
@@ -962,6 +979,11 @@
           "wire": "cashAccount"
         },
         {
+          "arg": "exchangeRate",
+          "where": "body",
+          "wire": "exchangeRate"
+        },
+        {
           "arg": "note",
           "where": "body",
           "wire": "note"
@@ -1018,6 +1040,193 @@
           "arg": "transaction",
           "where": "path",
           "wire": "transaction"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_cash_transfer",
+      "operationId": "createCashTransfer",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/cash-transfers",
+      "description": "Move money from one cash account to another. Both legs are recorded together: a transfer-out in the source and a transfer-in in the target, and deleting either later removes both. Between accounts in different currencies, give the amount that left the source and the amount that arrived in the target; the exchange rate follows from the two.\n\nThis is not idempotent: calling it twice records the transfer twice, so list the accounts' transactions first when a call may be a retry. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "from": {
+            "type": "string",
+            "description": "The `uuid` of the cash account the money leaves, from pp_list_cash_accounts. Required."
+          },
+          "to": {
+            "type": "string",
+            "description": "The `uuid` of the cash account the money arrives in. Required, and not the same as `from`."
+          },
+          "date": {
+            "type": "string",
+            "description": "The booking date, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day. Required."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "How much left the source, in its currency. Required."
+          },
+          "targetAmount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "How much arrived in the target, in its currency. Required when the two accounts hold different currencies, refused when they hold the same."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note shown with the transfer. Optional."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "from",
+          "where": "body",
+          "wire": "from"
+        },
+        {
+          "arg": "to",
+          "where": "body",
+          "wire": "to"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "targetAmount",
+          "where": "body",
+          "wire": "targetAmount"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_investment_transfer",
+      "operationId": "createInvestmentTransfer",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/investment-transfers",
+      "description": "Move shares of an instrument from one investment account to another, such as a change of broker. Both legs are recorded together and no cash moves; deleting either leg later removes both. `amount` is the value of the shares moved, in the instrument's currency.\n\nThis is not idempotent: calling it twice records the transfer twice, so list the accounts' transactions first when a call may be a retry. Like any write, it is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the user saves the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "from": {
+            "type": "string",
+            "description": "The `uuid` of the investment account the shares leave, from pp_list_investment_accounts. Required."
+          },
+          "to": {
+            "type": "string",
+            "description": "The `uuid` of the investment account the shares arrive in. Required, and not the same as `from`."
+          },
+          "date": {
+            "type": "string",
+            "description": "The booking date, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` for a time of day. Required."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "The instrument's `uuid`, from pp_list_instruments. Required."
+          },
+          "shares": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "How many shares move, at most eight decimal places. Required."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The value of the shares moved, in the instrument's currency. Required."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note shown with the transfer. Optional."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "from",
+          "where": "body",
+          "wire": "from"
+        },
+        {
+          "arg": "to",
+          "where": "body",
+          "wire": "to"
+        },
+        {
+          "arg": "date",
+          "where": "body",
+          "wire": "date"
+        },
+        {
+          "arg": "instrument",
+          "where": "body",
+          "wire": "instrument"
+        },
+        {
+          "arg": "shares",
+          "where": "body",
+          "wire": "shares"
+        },
+        {
+          "arg": "amount",
+          "where": "body",
+          "wire": "amount"
+        },
+        {
+          "arg": "note",
+          "where": "body",
+          "wire": "note"
         }
       ]
     },

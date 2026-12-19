@@ -1,6 +1,7 @@
 package name.abuchen.portfolio.rest.internal;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -15,10 +16,12 @@ import com.google.gson.JsonObject;
 
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.AccountTransferEntry;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.money.Money;
@@ -27,8 +30,8 @@ import name.abuchen.portfolio.rest.internal.ApiException.FieldError;
 
 /**
  * Lists and creates the transactions of cash accounts and investment accounts.
- * Only the kinds that touch one account, plus buy and sell, can be created:
- * transfers and deliveries pair two owners and are left to the application.
+ * Transfers between two accounts have their own collections; every other kind
+ * is created through the account that owns it.
  * Amounts are magnitudes; the type carries the direction.
  */
 @SuppressWarnings("nls")
@@ -48,9 +51,19 @@ public final class TransactionsHandler
     private static final Set<AccountTransaction.Type> WITHOUT_INSTRUMENT = Set.of(AccountTransaction.Type.DEPOSIT,
                     AccountTransaction.Type.REMOVAL);
 
-    private static final Set<String> CASH_FIELDS = Set.of("type", "date", "amount", "instrument", "shares", "note");
+    private static final Set<String> CASH_FIELDS = Set.of("type", "date", "amount", "instrument", "shares",
+                    "exchangeRate", "note");
     private static final Set<String> TRADE_FIELDS = Set.of("type", "date", "instrument", "shares", "amount", "fees",
-                    "taxes", "cashAccount", "note");
+                    "taxes", "cashAccount", "exchangeRate", "note");
+    private static final Set<String> CASH_TRANSFER_FIELDS = Set.of("from", "to", "date", "amount", "targetAmount",
+                    "note");
+    private static final Set<String> INVESTMENT_TRANSFER_FIELDS = Set.of("from", "to", "date", "instrument",
+                    "shares", "amount", "note");
+
+    /** the other leg of a transfer, for the change log */
+    public record Transferred(String sourceName, String targetName, JsonObject entity)
+    {
+    }
 
     private TransactionsHandler()
     {
@@ -85,6 +98,7 @@ public final class TransactionsHandler
         var amount = reader.amount("amount", true);
         var security = reader.security(false);
         var shares = reader.shares(false);
+        var rate = reader.exchangeRate();
 
         if (type != null)
         {
@@ -95,7 +109,9 @@ public final class TransactionsHandler
         }
         if (shares != null && security == null && !reader.has("instrument"))
             reader.error("shares", "invalid-value", "shares need an instrument");
-        reader.sameCurrency(security, account, "instrument");
+        if (rate != null && type != AccountTransaction.Type.DIVIDENDS)
+            reader.error("exchangeRate", "invalid-value", "only a dividend is converted");
+        reader.currency(security, account, rate);
         reader.throwIfInvalid();
 
         var transaction = new AccountTransaction();
@@ -106,10 +122,24 @@ public final class TransactionsHandler
         if (shares != null)
             transaction.setShares(shares);
         transaction.setNote(reader.note());
+        if (rate != null)
+            transaction.addUnit(grossValue(amount, account.getCurrencyCode(), security.getCurrencyCode(), rate));
 
         account.addTransaction(transaction);
         client.markDirty();
         return new Created(account.getName(), EntityJson.toJson(transaction));
+    }
+
+    /**
+     * The value converted into the instrument's currency at a rate given as
+     * units of the account currency per unit of the instrument currency.
+     */
+    private static Transaction.Unit grossValue(long amount, String accountCurrency, String instrumentCurrency,
+                    BigDecimal rate)
+    {
+        var forex = BigDecimal.valueOf(amount).divide(rate, 0, RoundingMode.HALF_UP).longValue();
+        return new Transaction.Unit(Transaction.Unit.Type.GROSS_VALUE, Money.of(accountCurrency, amount),
+                        Money.of(instrumentCurrency, forex), rate);
     }
 
     public static Created createTrade(Client client, String uuid, JsonObject body)
@@ -124,32 +154,154 @@ public final class TransactionsHandler
         var amount = reader.amount("amount", true);
         var fees = reader.amount("fees", false);
         var taxes = reader.amount("taxes", false);
-        var account = reader.cashAccount(portfolio);
+        var rate = reader.exchangeRate();
+        var delivery = type == PortfolioTransaction.Type.DELIVERY_INBOUND
+                        || type == PortfolioTransaction.Type.DELIVERY_OUTBOUND;
+
+        Account account = null;
+        if (delivery)
+        {
+            if (reader.has("cashAccount"))
+                reader.error("cashAccount", "invalid-value", "a delivery moves no cash");
+            if (rate != null)
+                reader.error("exchangeRate", "invalid-value", "a delivery is in the instrument's currency");
+            if (security != null && security.getCurrencyCode() == null)
+                reader.error("instrument", "invalid-value", "the instrument has no currency");
+        }
+        else
+        {
+            account = reader.cashAccount(portfolio);
+            reader.currency(security, account, rate);
+        }
 
         long charges = (fees != null ? fees : 0) + (taxes != null ? taxes : 0);
-        if (type == PortfolioTransaction.Type.BUY && amount != null && charges > amount)
-            reader.error("amount", "invalid-range", "a buy pays at least its fees and taxes");
-        reader.sameCurrency(security, account, "instrument");
+        var pays = type == PortfolioTransaction.Type.BUY || type == PortfolioTransaction.Type.DELIVERY_INBOUND;
+        if (pays && amount != null && charges > amount)
+            reader.error("amount", "invalid-range", "the amount includes at least the fees and taxes");
         reader.throwIfInvalid();
 
-        var currency = account.getCurrencyCode();
-        var entry = new BuySellEntry(portfolio, account);
-        entry.setType(type);
-        entry.setDate(date);
-        entry.setSecurity(security);
-        entry.setShares(shares);
-        entry.setMonetaryAmount(Money.of(currency, amount));
-        entry.setNote(reader.note());
+        var currency = delivery ? security.getCurrencyCode() : account.getCurrencyCode();
+        PortfolioTransaction transaction;
+        Runnable insert;
+        if (delivery)
+        {
+            transaction = new PortfolioTransaction();
+            transaction.setType(type);
+            transaction.setDateTime(date);
+            transaction.setSecurity(security);
+            transaction.setShares(shares);
+            transaction.setMonetaryAmount(Money.of(currency, amount));
+            transaction.setNote(reader.note());
+            insert = () -> portfolio.addTransaction(transaction);
+        }
+        else
+        {
+            var entry = new BuySellEntry(portfolio, account);
+            entry.setType(type);
+            entry.setDate(date);
+            entry.setSecurity(security);
+            entry.setShares(shares);
+            entry.setMonetaryAmount(Money.of(currency, amount));
+            entry.setNote(reader.note());
+            transaction = entry.getPortfolioTransaction();
+            insert = entry::insert;
+        }
 
-        var transaction = entry.getPortfolioTransaction();
         if (fees != null && fees > 0)
             transaction.addUnit(new Transaction.Unit(Transaction.Unit.Type.FEE, Money.of(currency, fees)));
         if (taxes != null && taxes > 0)
             transaction.addUnit(new Transaction.Unit(Transaction.Unit.Type.TAX, Money.of(currency, taxes)));
+        if (rate != null)
+        {
+            var gross = pays ? amount - charges : amount + charges;
+            transaction.addUnit(grossValue(gross, currency, security.getCurrencyCode(), rate));
+        }
 
-        entry.insert();
+        insert.run();
         client.markDirty();
         return new Created(portfolio.getName(), EntityJson.toJson(transaction));
+    }
+
+    public static Transferred createCashTransfer(Client client, JsonObject body)
+    {
+        var reader = new Reader(client, body, CASH_TRANSFER_FIELDS);
+        var from = reader.account("from");
+        var to = reader.account("to");
+        var date = reader.date();
+        var amount = reader.amount("amount", true);
+        var targetAmount = reader.amount("targetAmount", false);
+
+        if (from != null && from == to)
+            reader.error("to", "invalid-value", "a transfer needs two different cash accounts");
+        if (from != null && to != null)
+        {
+            var converts = !from.getCurrencyCode().equals(to.getCurrencyCode());
+            if (converts && targetAmount == null && !reader.has("targetAmount"))
+                reader.error("targetAmount", "required", "the accounts hold different currencies");
+            if (!converts && reader.has("targetAmount"))
+                reader.error("targetAmount", "invalid-value", "the accounts hold the same currency");
+            if (converts && targetAmount != null && targetAmount == 0)
+                reader.error("targetAmount", "invalid-range", "must be greater than zero");
+        }
+        reader.throwIfInvalid();
+
+        var entry = new AccountTransferEntry(from, to);
+        entry.setDate(date);
+        entry.setNote(reader.note());
+        var source = entry.getSourceTransaction();
+        var target = entry.getTargetTransaction();
+        source.setMonetaryAmount(Money.of(from.getCurrencyCode(), amount));
+        if (targetAmount == null)
+        {
+            target.setMonetaryAmount(Money.of(to.getCurrencyCode(), amount));
+        }
+        else
+        {
+            target.setMonetaryAmount(Money.of(to.getCurrencyCode(), targetAmount));
+            var rate = BigDecimal.valueOf(amount).divide(BigDecimal.valueOf(targetAmount), 10, RoundingMode.HALF_UP);
+            source.addUnit(new Transaction.Unit(Transaction.Unit.Type.GROSS_VALUE,
+                            Money.of(from.getCurrencyCode(), amount), Money.of(to.getCurrencyCode(), targetAmount),
+                            rate));
+        }
+        entry.insert();
+        client.markDirty();
+
+        var json = new JsonObject();
+        json.add("source", EntityJson.toJson(source));
+        json.add("target", EntityJson.toJson(target));
+        return new Transferred(from.getName(), to.getName(), json);
+    }
+
+    public static Transferred createInvestmentTransfer(Client client, JsonObject body)
+    {
+        var reader = new Reader(client, body, INVESTMENT_TRANSFER_FIELDS);
+        var from = reader.portfolio("from");
+        var to = reader.portfolio("to");
+        var date = reader.date();
+        var security = reader.security(true);
+        var shares = reader.shares(true);
+        var amount = reader.amount("amount", true);
+
+        if (from != null && from == to)
+            reader.error("to", "invalid-value", "a transfer needs two different investment accounts");
+        if (security != null && security.getCurrencyCode() == null)
+            reader.error("instrument", "invalid-value", "the instrument has no currency");
+        reader.throwIfInvalid();
+
+        var entry = new PortfolioTransferEntry(from, to);
+        entry.setDate(date);
+        entry.setSecurity(security);
+        entry.setShares(shares);
+        entry.setCurrencyCode(security.getCurrencyCode());
+        entry.setAmount(amount);
+        entry.setNote(reader.note());
+        entry.insert();
+        client.markDirty();
+
+        var json = new JsonObject();
+        json.add("source", EntityJson.toJson(entry.getSourceTransaction()));
+        json.add("target", EntityJson.toJson(entry.getTargetTransaction()));
+        return new Transferred(from.getName(), to.getName(), json);
     }
 
     /** returns the name of the account the transaction was deleted from */
@@ -264,9 +416,10 @@ public final class TransactionsHandler
             if (value == null)
                 return null;
             var type = fromKebab(PortfolioTransaction.Type.class, value);
-            if (type != PortfolioTransaction.Type.BUY && type != PortfolioTransaction.Type.SELL)
+            if (type == null || type == PortfolioTransaction.Type.TRANSFER_IN
+                            || type == PortfolioTransaction.Type.TRANSFER_OUT)
             {
-                error("type", "invalid-value", "must be buy or sell");
+                error("type", "invalid-value", "must be buy, sell, delivery-inbound or delivery-outbound");
                 return null;
             }
             return type;
@@ -362,13 +515,51 @@ public final class TransactionsHandler
             return match.orElse(null);
         }
 
-        void sameCurrency(Security security, Account account, String field)
+        /** a foreign instrument needs the rate, and a domestic one must not have one */
+        void currency(Security security, Account account, BigDecimal rate)
         {
-            if (security != null && account != null && security.getCurrencyCode() != null
-                            && !security.getCurrencyCode().equals(account.getCurrencyCode()))
-                errors.add(new FieldError(field, "currency-mismatch", "the instrument trades in "
+            if (security == null || account == null || security.getCurrencyCode() == null)
+                return;
+            var foreign = !security.getCurrencyCode().equals(account.getCurrencyCode());
+            if (foreign && rate == null && !has("exchangeRate"))
+                errors.add(new FieldError("instrument", "currency-mismatch", "the instrument trades in "
                                 + security.getCurrencyCode() + " but the cash account holds "
-                                + account.getCurrencyCode()));
+                                + account.getCurrencyCode() + "; give the exchangeRate"));
+            if (!foreign && has("exchangeRate"))
+                error("exchangeRate", "invalid-value", "the instrument trades in the currency of the cash account");
+        }
+
+        BigDecimal exchangeRate()
+        {
+            var value = number("exchangeRate", false);
+            if (value != null && value.signum() <= 0)
+            {
+                error("exchangeRate", "invalid-range", "must be greater than zero");
+                return null;
+            }
+            return value;
+        }
+
+        Account account(String field)
+        {
+            var value = string(field, true);
+            if (value == null)
+                return null;
+            var match = client.getAccounts().stream().filter(a -> a.getUUID().equals(value)).findFirst();
+            if (match.isEmpty())
+                error(field, "invalid-value", "no cash account with this uuid");
+            return match.orElse(null);
+        }
+
+        Portfolio portfolio(String field)
+        {
+            var value = string(field, true);
+            if (value == null)
+                return null;
+            var match = client.getPortfolios().stream().filter(p -> p.getUUID().equals(value)).findFirst();
+            if (match.isEmpty())
+                error(field, "invalid-value", "no investment account with this uuid");
+            return match.orElse(null);
         }
 
         String note()

@@ -64,7 +64,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the twenty-nine tools cannot drift from the routes they
+        // back into it, so the thirty-one tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -158,6 +158,22 @@ public final class ApiRoutes
                                             req.pathParam("transaction")); //$NON-NLS-1$
                             TransactionChangeLog.recordDeletion(file.getLabel(), account);
                             return Response.noContent();
+                        }));
+
+        router.add("POST", "/v1/files/{file}/cash-transfers", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = TransactionsHandler.createCashTransfer(file.getClient(), parseObject(req));
+                            TransactionChangeLog.recordTransfer(file.getLabel(), created.sourceName(),
+                                            created.targetName());
+                            return Response.json(201, created.entity());
+                        }));
+        router.add("POST", "/v1/files/{file}/investment-transfers", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = TransactionsHandler.createInvestmentTransfer(file.getClient(),
+                                            parseObject(req));
+                            TransactionChangeLog.recordTransfer(file.getLabel(), created.sourceName(),
+                                            created.targetName());
+                            return Response.json(201, created.entity());
                         }));
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

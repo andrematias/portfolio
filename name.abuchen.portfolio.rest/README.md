@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering twenty-nine of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-one of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -204,7 +204,8 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" \
 `type` is one of `deposit`, `removal`, `interest`, `interest-charge`, `dividends`, `fees`,
 `fees-refund`, `taxes`, `tax-refund`; `amount` is in the account's currency. `instrument` (a `uuid`)
 is required for `dividends` and refused on `deposit` and `removal`; `shares` and `note` are optional.
-Buys and sells go through the investment account, which books both sides. Transfers are not offered.
+Buys and sells go through the investment account, which books both sides; transfers have their own
+collections, below.
 
 ### `GET|POST /v1/files/{file}/investment-accounts/{uuid}/transactions`
 
@@ -221,11 +222,24 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" \
 `fees` and `taxes` say how much of it they were. The cash side goes to `cashAccount`, or to the
 `referenceCashAccount` when omitted.
 
+`type` may also be `delivery-inbound` or `delivery-outbound`: shares in or out without cash, valued
+by `amount` in the instrument's currency. A buy, sell or dividend of an instrument in another currency
+than the cash account needs `exchangeRate`, units of the account's currency per unit of the
+instrument's; without it the request is `currency-mismatch`.
+
 Both writes are checked as a whole before anything is recorded, and every violation comes back in one
-`422`. An instrument in another currency than the cash account is `currency-mismatch`: no exchange
-rate is recorded through the API. **Neither write is idempotent** — the same body twice records two
+`422`. **Neither write is idempotent** — the same body twice records two
 transactions, so a client syncing from another system lists first and records only what is missing.
 Each write is noted in the Error Log view.
+
+### `POST /v1/files/{file}/cash-transfers` and `POST /v1/files/{file}/investment-transfers`
+
+Record both legs of a transfer at once and answer `201` with `{"source": …, "target": …}`. A cash
+transfer takes `from`, `to`, `date`, `amount` and, between currencies, the `targetAmount` that
+arrived. An investment transfer takes `from`, `to`, `date`, `instrument`, `shares` and `amount`, the
+value of the shares; no cash moves. In the transaction lists a leg names the other account as
+`counterCashAccount` or `counterInvestmentAccount`, and a converted transaction carries `grossValue`
+and `exchangeRate`.
 
 ### `DELETE /v1/files/{file}/cash-accounts/{uuid}/transactions/{transaction}`
 ### `DELETE /v1/files/{file}/investment-accounts/{uuid}/transactions/{transaction}`

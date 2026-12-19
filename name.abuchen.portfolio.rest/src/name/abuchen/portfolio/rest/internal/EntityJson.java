@@ -17,6 +17,7 @@ import com.google.gson.JsonParser;
 
 import name.abuchen.portfolio.model.Account;
 import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.AccountTransferEntry;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.AttributeFieldType;
 import name.abuchen.portfolio.model.Client;
@@ -24,6 +25,7 @@ import name.abuchen.portfolio.model.CostMethod;
 import name.abuchen.portfolio.model.Dashboard;
 import name.abuchen.portfolio.model.Portfolio;
 import name.abuchen.portfolio.model.PortfolioTransaction;
+import name.abuchen.portfolio.model.PortfolioTransferEntry;
 import name.abuchen.portfolio.model.Security;
 import name.abuchen.portfolio.model.Transaction;
 import name.abuchen.portfolio.money.Money;
@@ -153,6 +155,14 @@ public final class EntityJson
         var json = transactionJson(transaction, transaction.getType());
         if (transaction.getCrossEntry() instanceof BuySellEntry entry)
             json.add("investmentAccount", reference(entry.getPortfolio()));
+        if (transaction.getCrossEntry() instanceof AccountTransferEntry entry)
+        {
+            var other = (Account) entry.getCrossOwner(transaction);
+            var account = new JsonObject();
+            account.addProperty("uuid", other.getUUID());
+            account.addProperty("name", other.getName());
+            json.add("counterCashAccount", account);
+        }
         return json;
     }
 
@@ -167,6 +177,8 @@ public final class EntityJson
             account.addProperty("name", entry.getAccount().getName());
             json.add("cashAccount", account);
         }
+        if (transaction.getCrossEntry() instanceof PortfolioTransferEntry entry)
+            json.add("counterInvestmentAccount", reference((Portfolio) entry.getCrossOwner(transaction)));
         return json;
     }
 
@@ -189,6 +201,10 @@ public final class EntityJson
         var taxes = transaction.getUnitSum(Transaction.Unit.Type.TAX);
         if (!taxes.isZero())
             json.add("taxes", toJson(taxes));
+        transaction.getUnit(Transaction.Unit.Type.GROSS_VALUE).ifPresent(unit -> {
+            json.add("grossValue", toJson(unit.getForex()));
+            json.add("exchangeRate", decimal(unit.getExchangeRate()));
+        });
         if (transaction.getNote() != null && !transaction.getNote().isBlank())
             json.addProperty("note", transaction.getNote());
         return json;

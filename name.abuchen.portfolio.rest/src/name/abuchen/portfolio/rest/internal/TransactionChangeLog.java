@@ -22,4 +22,10 @@ public final class TransactionChangeLog
     {
         PortfolioLog.info(MessageFormat.format(Messages.MsgApiTransactionDeleted, accountName, fileLabel), List.of());
     }
+
+    public static void recordTransfer(String fileLabel, String sourceName, String targetName)
+    {
+        PortfolioLog.info(MessageFormat.format(Messages.MsgApiTransferCreated, sourceName, targetName, fileLabel),
+                        List.of());
+    }
 }
