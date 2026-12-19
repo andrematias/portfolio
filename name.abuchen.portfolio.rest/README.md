@@ -68,7 +68,7 @@ carries an `Origin` header is rejected — a web page cannot reach this API, by 
 
 ## The MCP endpoint
 
-`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-six of the
+`POST /mcp` speaks the Model Context Protocol over Streamable HTTP, offering thirty-nine of the
 operations above as named tools. Point a client at `http://127.0.0.1:5712/mcp` and give it an
 `Authorization: Bearer …` header — **Add client** assembles both, at the one moment the token
 exists. Same switch, same port, same tokens; there is nothing extra to install.
@@ -257,6 +257,24 @@ and `exchangeRate`.
 `204`. Deletes a transaction found in the list above. A buy or a sell takes its other side along, and
 so does either leg of a transfer, as deleting it in the application does. There is no update: to
 correct a transaction, delete it and record the corrected one.
+
+### `GET|POST /v1/files/{file}/taxonomies`
+
+`GET` lists each taxonomy with its classifications, flat: `id`, `key`, `name`, `parentId` (null at
+the top level) and the `assignments` — instruments and cash accounts with a `weight` between 0 and
+1. `POST {"template": "br-income-tax"}` builds a taxonomy from a template (`name` optional) and
+answers it with `201`; each call creates another one.
+
+### `PATCH /v1/files/{file}/taxonomies/{taxonomy}/assignments`
+
+A merge keyed by instrument: each entry moves the instrument into one classification, replacing
+where it stood in this taxonomy; `"classification": null` takes it out. Answers how many changed:
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
+  -d '{"assignments": [{"instrument": "89f0…", "classification": "3b1f…"}]}' \
+  http://127.0.0.1:5712/v1/files/main/taxonomies/7c2a…/assignments
+```
 
 ### `GET /v1/files/{file}/dashboards[/{uuid}]`
 

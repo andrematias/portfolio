@@ -31,6 +31,7 @@ import name.abuchen.portfolio.rest.internal.Router;
 import name.abuchen.portfolio.rest.internal.SaveChangeLog;
 import name.abuchen.portfolio.rest.internal.SaveHandler;
 import name.abuchen.portfolio.rest.internal.SecuritiesHandler;
+import name.abuchen.portfolio.rest.internal.TaxonomiesHandler;
 import name.abuchen.portfolio.rest.internal.TradesHandler;
 import name.abuchen.portfolio.rest.internal.TransactionChangeLog;
 import name.abuchen.portfolio.rest.internal.TransactionsHandler;
@@ -67,7 +68,7 @@ public final class ApiRoutes
         var files = new FilesHandler(registry, host);
 
         // the MCP front door: registered on this same table and dispatching
-        // back into it, so the thirty-six tools cannot drift from the routes they
+        // back into it, so the thirty-nine tools cannot drift from the routes they
         // are - and GET and DELETE get the router's own 405
         McpEndpoint.register(router);
 
@@ -205,6 +206,23 @@ public final class ApiRoutes
                             TransactionChangeLog.recordTransfer(file.getLabel(), created.sourceName(),
                                             created.targetName());
                             return Response.json(201, created.entity());
+                        }));
+
+        router.add("GET", "/v1/files/{file}/taxonomies", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (client, req) -> Response.json(200, TaxonomiesHandler.list(client))));
+        router.add("POST", "/v1/files/{file}/taxonomies", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var created = TaxonomiesHandler.create(file.getClient(), parseObject(req));
+                            EntityChangeLog.recordCreation(file.getLabel(), created.taxonomyName());
+                            return Response.json(201, created.entity());
+                        }));
+        router.add("PATCH", "/v1/files/{file}/taxonomies/{taxonomy}/assignments", write(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$
+                        (file, req) -> {
+                            var result = TaxonomiesHandler.patch(file.getClient(), req.pathParam("taxonomy"), //$NON-NLS-1$
+                                            parseObject(req));
+                            if (result.changed() > 0)
+                                EntityChangeLog.recordTaxonomyChange(file.getLabel(), result.taxonomyName());
+                            return Response.json(200, result.entity());
                         }));
 
         router.add("GET", "/v1/files/{file}/dashboards", read(resolver, host, //$NON-NLS-1$ //$NON-NLS-2$

@@ -193,6 +193,8 @@ tags:
     description: Accounts holding cash in a single currency
   - name: Investment accounts
     description: Accounts holding instrument positions
+  - name: Taxonomies
+    description: The user's classifications of instruments and accounts
   - name: Dashboards
     description: The user's dashboards and the widgets laid out on them
   - name: Holdings
@@ -1323,6 +1325,146 @@ paths:
                     $ref: "#/components/schemas/InvestmentAccountTransaction"
                   target:
                     $ref: "#/components/schemas/InvestmentAccountTransaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/taxonomies:
+    parameters:
+      - $ref: "#/components/parameters/File"
+    get:
+      operationId: listTaxonomies
+      tags: [Taxonomies]
+      summary: List the taxonomies of a file
+      description: |
+        Each taxonomy with all its classifications, flat, in the order the
+        application shows them. `parentId` links a classification to the one it
+        sits in. The assignments say which instruments and cash accounts each
+        classification holds, and with what weight.
+      responses:
+        "200":
+          description: The taxonomies in the file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Taxonomy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createTaxonomy
+      tags: [Taxonomies]
+      summary: Create a taxonomy from a template
+      description: |
+        Builds a taxonomy from one of the application's templates, with fresh
+        ids and nothing assigned. Like every write, the change is not saved to
+        disk. **Not idempotent:** sending the same body twice creates two
+        taxonomies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaxonomyCreate"
+            examples:
+              default:
+                value:
+                  template: br-income-tax
+      responses:
+        "201":
+          description: The taxonomy as created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Taxonomy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/files/{file}/taxonomies/{taxonomy}/assignments:
+    parameters:
+      - $ref: "#/components/parameters/File"
+      - name: taxonomy
+        in: path
+        required: true
+        description: The taxonomy's `id`.
+        schema:
+          type: string
+    patch:
+      operationId: patchTaxonomyAssignments
+      tags: [Taxonomies]
+      summary: Place instruments in classifications
+      description: |
+        A merge keyed by instrument: each entry moves the instrument into one
+        classification with a weight, replacing wherever it stood in this
+        taxonomy; a `classification` of `null` takes it out. Instruments not
+        sent and other taxonomies stay. All entries are checked before any is
+        applied. Like every write, the change is not saved to disk.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaxonomyAssignmentsPatch"
+            examples:
+              default:
+                value:
+                  assignments:
+                    - instrument: 89f0fcf8-e24b-4a45-90ae-914dba6e3970
+                      classification: 3b1f0c2e-6d4a-4f7e-9a51-2c8d7e0b6f13
+      responses:
+        "200":
+          description: How many instruments changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed]
+                properties:
+                  changed:
+                    type: integer
+                    description: Instruments moved or taken out; one already placed exactly so does not count.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2797,6 +2939,87 @@ components:
               - type: number
               - type: boolean
               - type: "null"
+
+    Taxonomy:
+      type: object
+      required: [id, name, classifications]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        classifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Classification"
+
+    Classification:
+      type: object
+      required: [id, name, parentId, assignments]
+      properties:
+        id:
+          type: string
+        key:
+          type: [string, "null"]
+          description: The key the user or the template gave the classification, such as `cripto`.
+        name:
+          type: string
+        parentId:
+          type: [string, "null"]
+          description: The classification this one sits in; null at the top level.
+        assignments:
+          type: array
+          items:
+            type: object
+            required: [weight]
+            properties:
+              instrument:
+                type: string
+                description: The instrument's `uuid`; absent for a cash account.
+              cashAccount:
+                type: string
+                description: The cash account's `uuid`; absent for an instrument.
+              weight:
+                type: number
+                description: The share placed here, greater than 0 and at most 1.
+
+    TaxonomyCreate:
+      type: object
+      required: [template]
+      additionalProperties: false
+      properties:
+        template:
+          type: string
+          description: |
+            One of `assetclasses`, `industry-gics`, `industry-gics-1st-level`,
+            `industry-simple`, `kommer`, `regions`, `regions-msci`,
+            `security-type`, `br-income-tax`.
+        name:
+          type: string
+          description: Defaults to the template's name in the user's language.
+
+    TaxonomyAssignmentsPatch:
+      type: object
+      required: [assignments]
+      additionalProperties: false
+      properties:
+        assignments:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [instrument, classification]
+            additionalProperties: false
+            properties:
+              instrument:
+                type: string
+                description: The instrument's `uuid`; each at most once per request.
+              classification:
+                type: [string, "null"]
+                description: A classification `id` of this taxonomy; null takes the instrument out.
+              weight:
+                type: number
+                description: Greater than 0 and at most 1; defaults to 1.
 
     HistoricalPrice:
       type: object

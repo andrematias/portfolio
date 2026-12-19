@@ -1,6 +1,6 @@
 {
   "notice": {
-    "about": "Every word the MCP endpoint shows a model: the thirty-six tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
+    "about": "Every word the MCP endpoint shows a model: the thirty-nine tool names, their descriptions, their argument descriptions and their annotations. Read by the /mcp endpoint in this bundle.",
     "stability": "Descriptions and inputSchema are published contract, not prose to tidy. Claude Desktop hashes a tool's description and parameters into the user's \"always allow\" grant, so revising wording silently revokes it. Change these words deliberately, in a release, on purpose.",
     "language": "English only, and excluded from translation. This text is read by a model, not by the user.",
     "fields": {
@@ -1519,6 +1519,168 @@
           "arg": "note",
           "where": "body",
           "wire": "note"
+        }
+      ]
+    },
+    {
+      "name": "pp_list_taxonomies",
+      "operationId": "listTaxonomies",
+      "method": "GET",
+      "pathTemplate": "/v1/files/{file}/taxonomies",
+      "description": "List the taxonomies of a file with all their classifications. Each classification has its `id`, its `key`, its `name`, the `parentId` of the classification it sits in (null at the top level) and its `assignments`: the instruments (by `uuid`) and cash accounts placed in it, each with a `weight` between 0 and 1 — an instrument split across classifications has weights that add up to at most 1.\n\nA taxonomy is how the application groups holdings: asset classes, regions, industries, or a tax grouping such as the Brazilian income tax one, whose classification keys (`acoes_br`, `fii`, `cripto`, `renda_fixa`, `etf_exterior`) decide how each instrument is taxed. Read this before placing an instrument with pp_set_taxonomy_assignments, to get the taxonomy and classification ids.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        }
+      ]
+    },
+    {
+      "name": "pp_create_taxonomy",
+      "operationId": "createTaxonomy",
+      "method": "POST",
+      "pathTemplate": "/v1/files/{file}/taxonomies",
+      "description": "Create a taxonomy from one of the application's templates, with all its classifications and nothing assigned yet. The answer is the new taxonomy, in the shape of pp_list_taxonomies, with the ids to place instruments by.\n\nTemplates: `assetclasses`, `industry-gics`, `industry-gics-1st-level`, `industry-simple`, `kommer`, `regions`, `regions-msci`, `security-type` and `br-income-tax`, the Brazilian income tax (IRPF) grouping whose instruments enter the application's income tax report. Each call creates another taxonomy, even from a template already used, so check pp_list_taxonomies first.\n\nLike any write, this is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the file is saved.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "template": {
+            "type": "string",
+            "description": "The template id, one of those listed above. Required."
+          },
+          "name": {
+            "type": "string",
+            "description": "The taxonomy's name. Optional; defaults to the template's name in the user's language."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "template",
+          "where": "body",
+          "wire": "template"
+        },
+        {
+          "arg": "name",
+          "where": "body",
+          "wire": "name"
+        }
+      ]
+    },
+    {
+      "name": "pp_set_taxonomy_assignments",
+      "operationId": "patchTaxonomyAssignments",
+      "method": "PATCH",
+      "pathTemplate": "/v1/files/{file}/taxonomies/{taxonomy}/assignments",
+      "description": "Place instruments in classifications of one taxonomy, or take them out of it. Each entry moves one instrument into one classification with a weight (1 when left out), replacing wherever it stood in this taxonomy before; a `classification` of null takes it out of the taxonomy. Instruments you leave out, and every other taxonomy, are untouched. The answer says how many instruments changed; one already placed exactly so does not count.\n\nAll entries are checked before any is applied. An instrument split across several classifications cannot be written here: one call places it in one classification.\n\nLike any write, this is refused while the user has a dialog open in the application, which is temporary, and it is not saved to disk until the file is saved.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Which portfolio file to work in — the `id` or `alias` from pp_list_files. Required; there is no default file."
+          },
+          "taxonomy": {
+            "type": "string",
+            "description": "The taxonomy's `id`, from pp_list_taxonomies."
+          },
+          "assignments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "instrument": {
+                  "type": "string",
+                  "description": "The instrument's `uuid`, from pp_list_instruments. Each instrument at most once per call."
+                },
+                "classification": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The classification's `id` in this taxonomy, from pp_list_taxonomies; null takes the instrument out of the taxonomy."
+                },
+                "weight": {
+                  "type": "number",
+                  "description": "The share of the instrument in the classification, greater than 0 and at most 1. Optional; defaults to 1."
+                }
+              },
+              "required": [
+                "instrument",
+                "classification"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The instruments to place or take out. Required."
+          }
+        },
+        "required": [
+          "file",
+          "taxonomy"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "bindings": [
+        {
+          "arg": "file",
+          "where": "path",
+          "wire": "file"
+        },
+        {
+          "arg": "taxonomy",
+          "where": "path",
+          "wire": "taxonomy"
+        },
+        {
+          "arg": "assignments",
+          "where": "body",
+          "wire": "assignments"
         }
       ]
     },
