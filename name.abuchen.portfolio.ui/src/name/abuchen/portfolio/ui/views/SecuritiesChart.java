@@ -50,6 +50,7 @@ import name.abuchen.portfolio.model.AccountTransaction;
 import name.abuchen.portfolio.model.AttributeType;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.CostMethod;
+import name.abuchen.portfolio.model.LatestSecurityPrice;
 import name.abuchen.portfolio.model.LimitPrice;
 import name.abuchen.portfolio.model.Named;
 import name.abuchen.portfolio.model.PortfolioTransaction;
@@ -286,7 +287,8 @@ public class SecuritiesChart
         SHOW_LIMITS(Messages.LabelChartDetailSettingsShowLimits), //
         SHOW_PERCENTAGE_AXIS(Messages.LabelChartDetailSettingsShowPercentageAxis), //
         SHOW_MAIN_HORIZONTAL_LINES(Messages.LabelChartDetailSettingsShowHorizontalLinesMain), //
-        SHOW_PERCENTAGE_HORIZONTAL_LINES(Messages.LabelChartDetailSettingsShowHorizontalLinesPercentage);
+        SHOW_PERCENTAGE_HORIZONTAL_LINES(Messages.LabelChartDetailSettingsShowHorizontalLinesPercentage), //
+        SECURITY_CURRENCY(Messages.LabelChartDetailSettingsSecurityCurrency);
 
         private final String label;
 
@@ -712,7 +714,7 @@ public class SecuritiesChart
                                         t.getMonetaryAmount().toString()), //
                         MessageFormat.format(Messages.LabelToolTipInvestmentDetails, Values.Share.format(t.getShares()),
                                         Values.CalculatedQuote.format(t.getGrossPricePerShare(
-                                                        converter.with(t.getSecurity().getCurrencyCode())))));
+                                                        converter.with(chartCurrency(t.getSecurity()))))));
     }
 
     private List<String> dividendTooltipLines(AccountTransaction t)
@@ -882,6 +884,8 @@ public class SecuritiesChart
         subMenuChartSettings.add(addMenuAction(ChartDetails.SHOW_MAIN_HORIZONTAL_LINES));
         subMenuChartSettings.add(addMenuAction(ChartDetails.SHOW_PERCENTAGE_HORIZONTAL_LINES));
         subMenuChartSettings.add(new Separator());
+        subMenuChartSettings.add(addMenuAction(ChartDetails.SECURITY_CURRENCY));
+        subMenuChartSettings.add(new Separator());
         ChartLineWidth.addMenu(subMenuChartSettings);
         manager.add(subMenuChartScaling);
         manager.add(subMenuChartDevelopment);
@@ -1039,8 +1043,8 @@ public class SecuritiesChart
 
             for (Security security : securities)
             {
-
-                List<SecurityPrice> prices = security.getPricesIncludingLatest();
+                Security priced = inChartCurrency(security);
+                List<SecurityPrice> prices = priced.getPricesIncludingLatest();
                 if (isSingleSecurityMode && prices.isEmpty())
                 {
                     messagePainter.setMessage(Messages.SecuritiesChart_NoDataMessage_NoPrices);
@@ -1112,7 +1116,7 @@ public class SecuritiesChart
                     firstQuote = referenceQuote;
                 }
 
-                addChartMarkerBackground(chartInterval, range, security, chartConfigPainting);
+                addChartMarkerBackground(chartInterval, range, priced, chartConfigPainting);
 
                 for (int ii = 0; ii < range.size; ii++)
                 {
@@ -1171,7 +1175,7 @@ public class SecuritiesChart
                 chart.setFirstQuote(firstQuote);
                 chart.adjustRange();
 
-                addChartMarkerForeground(chartInterval, security, chartConfigPainting);
+                addChartMarkerForeground(chartInterval, security, priced, chartConfigPainting);
 
                 chart.adjustRange();
 
@@ -1227,6 +1231,51 @@ public class SecuritiesChart
             chart.setRedraw(true);
             chart.redraw();
         }
+    }
+
+    /**
+     * The currency the chart shows prices in: the reporting currency of the
+     * client unless the user keeps the currency of the security. Indices and
+     * other securities without a currency are never converted.
+     */
+    private String chartCurrency(Security security)
+    {
+        String currency = security.getCurrencyCode();
+        if (currency == null || chartConfig.contains(ChartDetails.SECURITY_CURRENCY))
+            return currency;
+        return client.getBaseCurrency();
+    }
+
+    /**
+     * Returns the security itself, or a detached copy whose prices are
+     * converted to the chart currency at the exchange rate of each day.
+     */
+    private Security inChartCurrency(Security security)
+    {
+        String currency = chartCurrency(security);
+        if (currency == null || currency.equals(security.getCurrencyCode()))
+            return security;
+        return inCurrency(security, converter.with(currency));
+    }
+
+    /* testing */ static Security inCurrency(Security security, CurrencyConverter toChart)
+    {
+        String currency = toChart.getTermCurrency();
+        Security copy = new Security(security.getName(), currency);
+        for (SecurityPrice price : security.getPrices())
+            copy.addPrice(convert(toChart, security, price));
+        if (security.getLatest() != null)
+        {
+            var latest = security.getLatest();
+            copy.setLatest(new LatestSecurityPrice(latest.getDate(), convert(toChart, security, latest).getValue()));
+        }
+        return copy;
+    }
+
+    private static SecurityPrice convert(CurrencyConverter toChart, Security security, SecurityPrice price)
+    {
+        Quote quote = toChart.convert(price.getDate(), Quote.of(security.getCurrencyCode(), price.getValue()));
+        return new SecurityPrice(price.getDate(), quote.getAmount());
     }
 
     private void addChartMarkerBackground(ChartInterval chartInterval, ChartRange range, Security security,
@@ -1306,7 +1355,7 @@ public class SecuritiesChart
             addLimitLines(range, security);
     }
 
-    private void addChartMarkerForeground(ChartInterval chartInterval, Security security,
+    private void addChartMarkerForeground(ChartInterval chartInterval, Security security, Security priced,
                     EnumSet<ChartDetails> chartConfig)
     {
         if (!this.showMarkings)
@@ -1331,7 +1380,7 @@ public class SecuritiesChart
             addEventMarkerLines(chartInterval, security);
 
         if (chartConfig.contains(ChartDetails.EXTREMES))
-            addExtremesMarkerLines(chartInterval, security, chartConfig);
+            addExtremesMarkerLines(chartInterval, priced, chartConfig);
     }
 
     private void addLimitLines(ChartRange range, Security security)
@@ -1462,7 +1511,7 @@ public class SecuritiesChart
                 if (showLabels)
                 {
                     String label = Values.Share.format(t.getType().isPurchase() ? t.getShares() : -t.getShares());
-                    double value = t.getGrossPricePerShare(converter.with(t.getSecurity().getCurrencyCode()))
+                    double value = t.getGrossPricePerShare(converter.with(chartCurrency(t.getSecurity())))
                                     .getAmount() / Values.Quote.divider();
                     chart.addMarkerLine(t.getDateTime().toLocalDate(), color, label, value);
                 }
@@ -1476,7 +1525,7 @@ public class SecuritiesChart
                             .toArray(size -> new LocalDate[size]);
 
             double[] values = transactions.stream().mapToDouble(
-                            t -> t.getGrossPricePerShare(converter.with(t.getSecurity().getCurrencyCode())).getAmount()
+                            t -> t.getGrossPricePerShare(converter.with(chartCurrency(t.getSecurity()))).getAmount()
                                             / Values.Quote.divider())
                             .toArray();
 
@@ -1901,7 +1950,7 @@ public class SecuritiesChart
         // purchase price changes (i.e. all purchase and sell events)
 
         Client filteredClient = new ClientSecurityFilter(security).filter(client);
-        CurrencyConverter securityCurrency = converter.with(security.getCurrencyCode());
+        CurrencyConverter securityCurrency = converter.with(chartCurrency(security));
 
         List<LocalDate> candidates = client.getPortfolios().stream() //
                         .flatMap(p -> p.getTransactions().stream()) //
@@ -2009,7 +2058,7 @@ public class SecuritiesChart
             return Optional.empty();
 
         return getPurchasePrice(new ClientSecurityFilter(security).filter(client),
-                        converter.with(security.getCurrencyCode()), LocalDate.now(), security, costMethod);
+                        converter.with(chartCurrency(security)), LocalDate.now(), security, costMethod);
     }
 
     private Optional<Double> getPurchasePrice(Client filteredClient, CurrencyConverter currencyConverter,

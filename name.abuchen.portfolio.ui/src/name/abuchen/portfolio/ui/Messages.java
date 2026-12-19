@@ -649,6 +649,7 @@ public class Messages extends NLS
     public static String LabelChartDetailMovingAverageEMA;
     public static String LabelChartDetailMovingAverageSMA;
     public static String LabelChartDetailSettings;
+    public static String LabelChartDetailSettingsSecurityCurrency;
     public static String LabelChartDetailSettingsShowDivestmentInvestmentDataLabel;
     public static String LabelChartDetailSettingsShowDividendDataLabel;
     public static String LabelChartDetailSettingsShowExtremeDataLabel;
